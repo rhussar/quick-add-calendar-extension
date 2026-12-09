@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="164" height="40" viewBox="0 0 164 40" role="img" aria-labelledby="label">
+  <title id="label">Add to Chrome</title>
+  <rect width="164" height="40" rx="8" fill="#153caa"/>
+  <rect width="164" height="38" rx="8" fill="#1d4ed8"/>
+  <g transform="translate(15 11)"><path d="M8.5 2.5h5v5m0-5L6.8 9.2M6 3.5H3.5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V10" fill="none" stroke="#dbeafe" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text x="40" y="24.5" fill="#fff" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="15" font-weight="650">Add to Chrome</text>
+</svg>

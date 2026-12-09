@@ -6,7 +6,9 @@ Turn a message, PDF, or screenshot into events you can review before saving to G
 
 ## Get started
 
-**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/quick-add-calendar/dlbhijiimnofokdgdeikpenhmphnfgpn)** · [Product website](https://quickaddcal.com)
+[![Add to Chrome](docs/media/get-started.svg)](https://chromewebstore.google.com/detail/quick-add-calendar/dlbhijiimnofokdgdeikpenhmphnfgpn)
+
+[Product website](https://quickaddcal.com)
 
 Open the extension in Chrome, paste a schedule or attach a file, and choose **Create events**. Check the dates and times before saving.
 
@@ -36,8 +38,13 @@ Open [the local preview](http://127.0.0.1:4173/preview.html?state=credits), ente
 
 ## Use a coding agent
 
+<details>
+<summary><strong>Show the setup prompt</strong></summary>
+
 ```text
 Clone https://github.com/rhussar/quick-add-calendar-extension and run the sample-data browser demo on localhost.
 Follow the README, confirm the preview loads, and walk me through editing a sample event and saving it to the simulated calendar.
 Use the demo's built-in fixtures.
 ```
+
+</details>
