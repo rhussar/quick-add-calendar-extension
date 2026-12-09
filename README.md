@@ -20,6 +20,16 @@ Open the extension in Chrome, paste a schedule or attach a file, and choose **Cr
 
 This is a client source snapshot. Production service code, account data, and deployment credentials are kept in the private project.
 
+## Copy a prompt for your coding agent
+
+```text
+Clone https://github.com/rhussar/quick-add-calendar-extension and
+run the sample-data browser demo on localhost. Follow the README,
+confirm the preview loads, and walk me through editing a sample
+event and saving it to the simulated calendar. Use the demo's
+built-in fixtures.
+```
+
 ## Run locally
 
 You’ll need **Node.js with npm** and **Python 3**. These commands build and serve the browser demo.
@@ -35,16 +45,3 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
 Open [the local preview](http://127.0.0.1:4173/preview.html?state=credits), enter a short schedule, and select **Create events**. Edit the sample dates before saving them to the simulated calendar. The demo works offline after installation.
 
 `npm test` builds the demo and checks its network isolation. To connect an unpacked build to an independently provisioned compatible backend, set `QAC_API_ORIGIN` and `QAC_GOOGLE_CLIENT_ID` at build time. The backend supplies the Google OAuth relay and event extraction API.
-
-## Use a coding agent
-
-<details>
-<summary><strong>Show the setup prompt</strong></summary>
-
-```text
-Clone https://github.com/rhussar/quick-add-calendar-extension and run the sample-data browser demo on localhost.
-Follow the README, confirm the preview loads, and walk me through editing a sample event and saving it to the simulated calendar.
-Use the demo's built-in fixtures.
-```
-
-</details>
