@@ -1,0 +1,450 @@
+/* The install welcome (welcome.html). Its own small stylesheet rather than the
+   popup's: styles.css is written for a 380px panel, and a full tab wants a
+   different rhythm. The palette is the popup's, token for token, so the page
+   and the extension it points at read as one product. */
+
+:root {
+  --page: #f6f8fb;
+  --fg: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --card: #ffffff;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  --accent-soft: #eff6ff;
+
+  /* The drawing of Chrome, in Chrome's own light colours. */
+  --m-toolbar: #ffffff;
+  --m-page: #f8fafd;
+  --m-pill: #f1f3f4;
+  --m-text: #5f6368;
+  --m-icon: #5f6368;
+  --m-line: #e8eaed;
+  --m-panel: #ffffff;
+  --m-panel-text: #202124;
+  --m-hover: rgba(60, 64, 67, 0.08);
+  --m-avatar: #a8c7fa;
+  --m-cursor: #111827;
+  --m-cursor-edge: #ffffff;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f1115;
+    --fg: #e5e7eb;
+    --muted: #9ca3af;
+    --line: #2e323b;
+    --card: #16181d;
+    --accent: #3b82f6;
+    --accent-fg: #0b1220;
+    --accent-soft: #1b2230;
+
+    --m-toolbar: #35363a;
+    --m-page: #202124;
+    --m-pill: #202124;
+    --m-text: #bdc1c6;
+    --m-icon: #c4c7c5;
+    --m-line: #3c4043;
+    --m-panel: #292a2d;
+    --m-panel-text: #e8eaed;
+    --m-hover: rgba(232, 234, 237, 0.08);
+    --m-avatar: #7cacf8;
+    --m-cursor: #ffffff;
+    --m-cursor-edge: #111827;
+
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* An author display rule beats the UA's [hidden] { display: none }, and
+   several elements here are flex. Same guard as the popup's stylesheet. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--fg);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- the toolbar edge ----------------------------------------------------- */
+
+/* Extensions always live on the right of the toolbar, past the address bar, so
+   the glow covers the right side of the window rather than a point in it. Wide
+   enough that the puzzle piece is above it on a narrow window crowded with
+   pinned Chrome buttons; fading out to the left, so it reads as "this side of
+   the bar" and never as "this icon". Its top edge is the page's top edge,
+   which is the one thing about the toolbar a page knows for certain: it sits
+   directly above. */
+.toolbar-glow {
+  --glow-width: max(46vw, 340px);
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: var(--glow-width);
+  height: 76px;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--accent) 34%, transparent) 32%,
+    color-mix(in srgb, var(--accent) 34%, transparent)
+  );
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+  animation: breathe 2.4s ease-in-out infinite alternate;
+}
+
+/* The crisp line along the very top: the glow says where, this says "the edge
+   right above here". */
+.toolbar-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(to right, transparent, var(--accent) 32%, var(--accent));
+}
+
+@keyframes breathe {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+/* Hangs under the right-hand end of the glow, the end that is icons on every
+   toolbar, and ends in an arrow pointing up. Balanced wrapping so a narrow
+   window doesn't strand one word on a second line. */
+.pointer {
+  position: fixed;
+  top: 58px;
+  right: 0;
+  width: max(46vw, 340px);
+  padding: 0 24px;
+  color: var(--accent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pointer-arrow {
+  display: inline-block;
+  width: 12px;
+  height: 16px;
+  margin-left: 4px;
+  vertical-align: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: rise 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes rise {
+  from { transform: translateY(0); }
+  to { transform: translateY(-5px); }
+}
+
+.pointer-label {
+  margin: 0;
+  text-align: right;
+  text-wrap: balance;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* Found it: the glow holds still and dims, and the arrow stops. */
+.is-pinned .toolbar-glow {
+  animation: none;
+  opacity: 0.5;
+}
+.is-pinned .pointer-arrow {
+  animation: none;
+}
+
+/* --- page ------------------------------------------------------------------ */
+
+.welcome {
+  max-width: 560px;
+  margin: 0 auto;
+  /* Top padding clears the glow, the arrow and its label, which on a narrow
+     window sit directly over the column. */
+  padding: 140px 24px 64px;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+}
+
+.lead {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* --- the drawing ----------------------------------------------------------- */
+
+.demo {
+  margin: 0 0 28px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--m-page);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.demo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.m-toolbar { fill: var(--m-toolbar); }
+.m-rule { fill: var(--m-line); }
+.m-page { fill: var(--m-page); }
+.m-line { fill: var(--m-line); }
+.m-pill { fill: var(--m-pill); }
+.m-url { fill: var(--m-text); font-size: 13px; }
+.m-avatar { fill: var(--m-avatar); }
+.m-dots { fill: var(--m-icon); }
+.m-press, .m-row-hover, .m-pin-press { fill: var(--m-hover); }
+
+.m-icon path,
+.m-pin path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.m-icon { color: var(--m-icon); }
+.m-pin { color: var(--m-icon); }
+
+.m-panel-bg {
+  fill: var(--m-panel);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16));
+}
+.m-panel-title { fill: var(--m-panel-text); font-size: 13px; font-weight: 600; }
+.m-row-text { fill: var(--m-panel-text); font-size: 13px; }
+
+.m-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.m-cursor path {
+  fill: var(--m-cursor);
+  stroke: var(--m-cursor-edge);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+/* Resting state — everything the choreography reveals starts out of sight. */
+.m-panel, .m-press, .m-row-hover, .m-pin-press, .m-pinned, .m-cursor { opacity: 0; }
+.m-panel, .m-pinned, .m-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* --- the choreography --------------------------------------------------------
+   One 7s loop, every part keyed to the same clock:
+     0–18%   cursor travels to the puzzle piece
+     20%     click: the button presses, the menu opens
+     30–44%  cursor travels down the menu to the pin
+     46%     click: the pin turns blue
+     54%     the menu closes and the icon lands on the toolbar
+     66–90%  cursor rests on it while a ring pulses out from it
+     96%     fade, and round again */
+
+:root { --loop: 7s; }
+
+.m-cursor      { animation: cursor    var(--loop) ease-in-out infinite; }
+.m-press       { animation: press     var(--loop) linear infinite; }
+.m-panel       { animation: panel     var(--loop) ease-out infinite; }
+.m-row-hover   { animation: row       var(--loop) linear infinite; }
+.m-pin-press   { animation: pinPress  var(--loop) ease-out infinite; }
+.m-pin         { animation: pinColour var(--loop) linear infinite; }
+.m-pinned      { animation: land      var(--loop) ease-out infinite; }
+.m-ring        { animation: ring      var(--loop) ease-out infinite; }
+
+@keyframes cursor {
+  0%   { opacity: 0; transform: translate(118px, 166px); }
+  5%   { opacity: 1; transform: translate(118px, 166px); }
+  18%  { transform: translate(372px, 30px); }
+  30%  { transform: translate(372px, 30px); }
+  44%  { transform: translate(430px, 126px); }
+  54%  { transform: translate(430px, 126px); }
+  66%  { opacity: 1; transform: translate(340px, 36px); }
+  90%  { opacity: 1; transform: translate(340px, 36px); }
+  96%  { opacity: 0; transform: translate(340px, 36px); }
+  100% { opacity: 0; transform: translate(118px, 166px); }
+}
+
+@keyframes press {
+  0%, 18%   { opacity: 0; }
+  20%, 52%  { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+
+@keyframes panel {
+  0%, 19%   { opacity: 0; transform: translateY(-6px); }
+  23%, 51%  { opacity: 1; transform: translateY(0); }
+  55%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+
+@keyframes row {
+  0%, 38%   { opacity: 0; }
+  42%, 51%  { opacity: 1; }
+  54%, 100% { opacity: 0; }
+}
+
+@keyframes pinPress {
+  0%, 45%   { opacity: 0; }
+  46%       { opacity: 1; }
+  52%, 100% { opacity: 0; }
+}
+
+@keyframes pinColour {
+  0%, 45%   { color: var(--m-icon); }
+  47%, 100% { color: var(--accent); }
+}
+
+@keyframes land {
+  0%, 53%  { opacity: 0; transform: scale(0.4); }
+  58%      { opacity: 1; transform: scale(1.18); }
+  62%, 92% { opacity: 1; transform: scale(1); }
+  97%, 100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes ring {
+  0%, 62%   { opacity: 0; transform: scale(0.85); }
+  66%       { opacity: 0.9; transform: scale(0.95); }
+  82%, 100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* Pinned for real: the loop stops on the finished toolbar. */
+.is-pinned .demo * {
+  animation: none !important;
+}
+.is-pinned .m-pinned { opacity: 1; }
+.is-pinned .m-ring { opacity: 0.55; transform: scale(1.12); }
+
+/* Reduced motion: no loop, no nudge. Before pinning, the one frame that
+   teaches the most — menu open, pointer on the pin. */
+@media (prefers-reduced-motion: reduce) {
+  .demo *,
+  .toolbar-glow,
+  .pointer-arrow {
+    animation: none !important;
+  }
+  body:not(.is-pinned) .m-panel,
+  body:not(.is-pinned) .m-press,
+  body:not(.is-pinned) .m-row-hover,
+  body:not(.is-pinned) .m-cursor {
+    opacity: 1;
+  }
+  body:not(.is-pinned) .m-cursor {
+    transform: translate(430px, 126px);
+  }
+}
+
+/* --- steps ----------------------------------------------------------------- */
+
+.steps {
+  list-style: none;
+  margin: 0 0 28px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.step-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -1px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.is-pinned .step-mark {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Drawn at the size of the text around it, and in its colour, so it reads as
+   part of the sentence rather than a button. */
+.inline-icon {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.16em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- after pinning --------------------------------------------------------- */
+
+.try {
+  font: inherit;
+  font-weight: 600;
+  padding: 11px 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+
+.try:hover {
+  filter: brightness(1.06);
+}
+
+.try:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}

@@ -1,0 +1,2766 @@
+:root {
+  /* Light by default, regardless of the OS. Without this the browser renders
+     its own widgets — checkboxes, number steppers, the date and datetime
+     pickers, the scrollbar — dark whenever the OS is dark, which reads as a
+     half-themed popup. Dark is an explicit choice in Settings (below). */
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --fg: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --field: #ffffff;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-line: #fecaca;
+  --warn: #92400e;
+  --warn-bg: #fffbeb;
+  --warn-line: #fde68a;
+  --ok: #065f46;
+  --ok-bg: #ecfdf5;
+  --ok-line: #a7f3d0;
+  /* Header band: the accent hue at the palest step, with a border a shade
+     stronger than --line so the edge still reads against the tint. */
+  --header-bg: #eff6ff;
+  --header-line: #dbeafe;
+  /* --muted lands at 4.44:1 on the header tint — under AA for 12px text. One
+     step darker clears it at 6.9:1 and still reads as secondary. */
+  --muted-strong: #4b5563;
+  --radius: 8px;
+  /* The popup's fixed width. Shared, because a viewport-anchored layer has to
+     be capped to it — a Chrome popup's viewport is this wide, but anything
+     rendering the same markup in a browser tab (the preview harness) is not,
+     and an uncapped overlay would stretch across the whole window there. */
+  --popup-w: 380px;
+}
+
+/* Dark theme, opted into from Settings. color-scheme flips the browser's own
+   widgets (checkboxes, date pickers, scrollbar) to match, which is the part no
+   author colour could fix on its own. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #16181d;
+  --fg: #e5e7eb;
+  --muted: #9ca3af;
+  --line: #2e323b;
+  --field: #1d2026;
+  --accent: #3b82f6;
+  /* Dark text on the accent, not white. White on this blue is 3.68:1 — under
+     AA — and it's the fill behind every primary button and the selected
+     segmented option. Darkening the accent instead would have dropped links
+     (which share --accent) below 4.5:1 against the page. */
+  --accent-fg: #0b1220;
+  --danger: #f87171;
+  --danger-bg: #2a1a1a;
+  --danger-line: #5c2626;
+  --warn: #fbbf24;
+  --warn-bg: #2b2410;
+  --warn-line: #5c4a16;
+  --ok: #34d399;
+  --ok-bg: #12271e;
+  --ok-line: #1d5c42;
+  --header-bg: #1b2230;
+  --header-line: #283242;
+  --muted-strong: #b4bac4;
+}
+
+/* Type scale. Everything sizes off these so "Large" is one override, and
+   the popup keeps its fixed 380px width — Chrome is unreliable about
+   shrinking a popup's width back after content shrinks, so width must never
+   depend on a preference. Only heights change, which Chrome re-fits fine. */
+:root {
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --caption-col: 60px;
+  /* How tall the card list may get before it scrolls inside itself. Chosen so
+     the tallest review screen still fits Chrome's 600px popup ceiling: the
+     header, heading row, destination row, padding and gaps come to roughly
+     175px around it. Shorter at the Large text size, where that furniture is
+     bigger — the one height that has to know about the type scale. */
+  --cards-max-h: 425px;
+  --tour-step-h: 208px;
+}
+
+:root[data-size="large"] {
+  --text-xs: 12.5px;
+  --text-sm: 13.5px;
+  --text-base: 15px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --caption-col: 68px;
+  --cards-max-h: 395px;
+  --tour-step-h: 213px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Any author `display` rule beats the UA stylesheet's [hidden] { display: none },
+   so elements styled `display: flex` stay visible when hidden. Several here are.
+   This has to win outright, hence !important. */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  font: var(--text-base)/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+/* No min-height. Chrome sizes the popup to its content, and any floor here
+   shows up as dead space under the last element on a short screen — the button
+   row has to sit directly beneath whatever box precedes it. `.center` carries
+   its own floor so the spinner isn't cramped. */
+.popup {
+  width: var(--popup-w);
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+}
+
+/* Long-form pages (the privacy notice) use bare <h2>, because their body is
+   generated from content/privacy.html and shared with the website, which has no
+   access to this stylesheet's class names. Styled here so the shared markup can
+   stay free of presentation. */
+.page h2 {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin: 28px 0 8px;
+}
+
+.screen {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+.center {
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+}
+
+/* --- type ---------------------------------------------------------------- */
+h1 {
+  font-size: var(--text-xl);
+  margin: 0 0 4px;
+}
+
+.head {
+  font-size: var(--text-md);
+  font-weight: 600;
+  margin: 0;
+}
+
+.head-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Back arrow beside the review screen's "Found N events" heading — icon only,
+   no border, so it reads as part of the title rather than a button competing
+   with Add to Calendar below. */
+.head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.head-title .icon-btn {
+  margin-left: -4px;
+}
+
+/* Without this, anchors fall back to the UA's dark blue, which is close to
+   unreadable against the dark-mode background. */
+a {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}
+
+.small {
+  font-size: var(--text-sm);
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* --- fields -------------------------------------------------------------- */
+textarea,
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="datetime-local"],
+select {
+  width: 100%;
+  font: inherit;
+  color: var(--fg);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 7px 9px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+/* One ring around the box, the first time the input screen is ever reached —
+   the rotating placeholder says what to put in, this says where. Twice, then
+   done: it fires once in the life of the install, so it can afford to be seen,
+   and it is a ring rather than a fill so the box never looks like it already
+   holds something. */
+.first-use {
+  animation: first-use-ring 1s ease-out 2;
+}
+
+@keyframes first-use-ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 0%, transparent);
+  }
+}
+
+/* Rotating placeholder examples cross-fade instead of jump-cutting; JS toggles
+   this class off (transparent) then back on (opaque) around each text swap. */
+#text::placeholder {
+  transition: opacity 250ms ease;
+  opacity: 1;
+}
+#text.placeholder-fade::placeholder {
+  opacity: 0;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* show() moves focus onto the new screen's heading — or onto the section itself
+   where there is none, which is the review screen, whose title lives in the
+   header bar. That is for the screen reader: the target is tabIndex -1, so no
+   keyboard user ever lands on it by tabbing. Chrome paints its default ring
+   there anyway, and on a full-width section that shows as a blue line under the
+   header that stays until something else is clicked. The announcement is the
+   point; the ring is a side effect of how it is done. */
+.screen:focus,
+.head:focus {
+  outline: none;
+}
+
+/* Typing surfaces signal focus more quietly than controls do: the hairline
+   darkens and the box lifts on a soft shadow instead of taking the accent
+   ring. The caret already says "you are here" in a text field, so the ring's
+   job is done by less; buttons and selects keep the ring, which keyboard
+   navigation still needs. Overrides the rule above by document order for
+   textarea, by specificity for the typed inputs.
+
+   Softened from 38%/14%: on the input screen the box is most of the window and
+   it is focused the moment the popup opens, so the old weight read as the
+   resting state of the whole surface rather than as a thing that had just
+   happened. Still a clear step up from --line — enough to see which field you
+   are in when several are stacked on a review card, which is the case that
+   actually needs it. */
+textarea:focus-visible,
+input[type="text"]:focus-visible,
+input[type="password"]:focus-visible,
+input[type="number"]:focus-visible,
+input[type="date"]:focus-visible,
+input[type="datetime-local"]:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--fg) 24%, var(--line));
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+/* Needs to out-specify the `input[type="number"] { width: 100% }` rule above. */
+input.num {
+  width: 64px;
+  flex: none;
+}
+
+/* Off-screen but readable: the dots carry the position visually, this carries
+   it in words. The popup had no need for one of these until now. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The tour's progress, at the head of each step directly under the title band.
+   One segment per step, filled up to and including the current one — a bar
+   that fills is a distance covered, which is what a first-time user is asking,
+   and it answers that before the step rather than after it. The segments share
+   the width, so the strip spans the step and needs no centring of its own. */
+.tour-bars {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tour-bars-track {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+}
+
+.tour-bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.25s ease;
+}
+
+/* Neutral, not the accent. The accent is the Next button on the same screen,
+   and two accent-coloured things make the quieter one compete with the action
+   it is only reporting on. Grey against --line still separates done from
+   not-done by a wide margin of lightness, which is the part that has to read:
+   4.8:1 on the page in light, 7.4:1 in dark. */
+.tour-bar.is-done {
+  background: var(--muted);
+}
+
+/* --- buttons ------------------------------------------------------------- */
+.btn {
+  font: inherit;
+  font-weight: 500;
+  border-radius: var(--radius);
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  background: transparent;
+  color: var(--fg);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  flex: 1;
+}
+
+.btn-ghost {
+  border-color: var(--line);
+}
+
+/* The consent agree button is a short label, so the primary button's default
+   flex-stretch leaves it mostly empty space. Size it to its text — with a little
+   extra breathing room either side, since it's the screen's only action — and
+   let the auto margin hold it at the trailing edge, opposite the policy link. */
+#consent-ok {
+  flex: none;
+  margin-left: auto;
+  padding-inline: 18px;
+}
+
+.btn-danger {
+  border-color: var(--line);
+  color: var(--danger);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The destination picker sits beside the confirm button rather than inside
+   it: a pill carrying the chosen calendar's swatch and name, sized to its
+   text, with "Add to Calendar" taking the rest of the row. It looks like a
+   field because it is one — the select below is what a click actually hits. */
+.target-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Shrinks before the button does, and never past a third of the row: the
+     action is what the row is for, so a long calendar name truncates rather
+     than crowding it out. */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 38%;
+  /* Matches .btn: same padding and border width, so the two line up even
+     though only one of them is a button. */
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--field);
+  cursor: pointer;
+}
+
+.target-picker:hover {
+  background: color-mix(in srgb, var(--fg) 4%, var(--field));
+}
+
+/* One writable calendar: the pill still says where events go, but there is
+   nothing to open, so it sheds every affordance — a bordered box that does
+   nothing on a click is a worse lie than no box — and reads as a caption. */
+.target-picker.is-static {
+  cursor: default;
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 2px;
+  color: var(--muted);
+}
+
+.target-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-caret {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: var(--muted);
+}
+
+/* Laid transparently over the whole pill, so the native picker opens wherever
+   the click lands and the styled contents above are what's actually seen. */
+.target-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+#confirm {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.linkish {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* --- notices ------------------------------------------------------------- */
+/* Every transient thing the app says to you — a failure, a heads-up, a
+   confirmation, a "that opened in another tab" — wears this. One shape, four
+   tiers, so the colour is the only thing carrying the difference and a red box
+   always means the same thing.
+
+   Sized and coloured off the card flags, which were already the app's way of
+   saying something small and non-blocking: same tint-plus-hairline treatment,
+   same muted weight. A notice is the wider version of that badge, so the two
+   read as one family rather than two ideas about the same problem.
+
+   Not to be confused with the static hints under a field (--muted small, no
+   box): those are always there and there is nothing to dismiss. A notice
+   appeared because something happened. */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 6px 6px 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Inherits the tier's colour rather than going muted: on a tinted fill a grey
+   × is the one thing on the notice that fails contrast. */
+.notice-x {
+  flex: none;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+  font-size: var(--text-md);
+  line-height: 1;
+  padding: 0 3px;
+}
+
+.notice-x:hover,
+.notice-x:focus-visible {
+  opacity: 1;
+}
+
+/* The quiet tier, for things that merely happened. --line as a fill rather
+   than a tint of its own: the same grey the flag badges use. */
+.notice-info {
+  background: var(--line);
+  color: var(--muted-strong);
+}
+
+.notice-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+  color: var(--warn);
+}
+
+.notice-error {
+  background: var(--danger-bg);
+  border-color: var(--danger-line);
+  color: var(--danger);
+}
+
+.notice-ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-line);
+  color: var(--ok);
+}
+
+/* --- file chips ---------------------------------------------------------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 5px 3px 10px;
+  max-width: 100%;
+}
+
+.chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: var(--text-md);
+  line-height: 1;
+  padding: 2px 4px;
+}
+
+/* --- review cards -------------------------------------------------------- */
+/* The list scrolls inside itself rather than letting the document scroll.
+   Chrome anchors the popup to the toolbar icon and sizes the window to the
+   document, so a viewport scrollbar makes the whole window wider — and because
+   the anchor is the window's right edge, that extra width can only appear by
+   the popup growing leftward. It cannot be told to grow the other way. Keeping
+   the overflow in here means the document never overflows at all: the window
+   stays exactly --popup-w, never shifts, and the scrollbar draws down the right
+   of the list where it was wanted. It also keeps the destination row and Add
+   button in view instead of below the fold. */
+#cards {
+  overflow-y: auto;
+  max-height: var(--cards-max-h);
+  /* A flex item won't shrink below its content without this, which would let
+     the list push the document into overflow anyway and undo the whole thing. */
+  min-height: 0;
+  /* The scroller runs out to the popup's edge instead of stopping where the
+     screen's padding does, so the bar rides the window edge with that 12px
+     sitting between it and the cards rather than pressing against them. The
+     padding puts back the inset the negative margin gave up, so a list short
+     enough not to scroll still lines up with the button row beneath it. */
+  margin-right: -12px;
+  padding-right: 12px;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+/* A removed event keeps its slot in the list, as one line rather than a card's
+   worth of fields — so the batch doesn't reflow under the pointer and the way
+   back sits exactly where the card was. */
+.card-removed {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-style: dashed;
+}
+
+/* The card's own controls, so they sit inside the card: More at the leading
+   edge, the cost and the trash at the trailing one. The trash stays quiet
+   until it is pointed at — it's a destructive-looking action and shouldn't be
+   the first thing the eye lands on in a list of events. */
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: -2px;
+}
+
+/* Quiet by default — it's a footnote to the card, not a price tag. Sits at the
+   same weight as the field captions so it doesn't pull the eye down the list. */
+.card-cost {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-remove {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+/* Its own hover, not the card's. Revealing it on card hover made sense while
+   the trash was alone down here; now it shares the row with More, and every
+   trip to that button lit a delete control solid right beside the cursor —
+   a destructive thing reacting to a hover that was never about it. Pointing
+   at it is the only approach it answers to now.
+
+   Opacity, not colour: the red comes from .icon-btn.danger:hover, shared with
+   the other trashes, and a bare .card-remove:hover colour rule here would tie
+   with .icon-btn:hover on specificity and lose on source order. */
+.card-remove:hover,
+.card-remove:focus-visible {
+  opacity: 1;
+}
+
+/* Groups the date and time flags on one row whether one shows or both, so a
+   card with two doesn't get two independent edges. Its own row under the
+   fields now: a long badge sharing a line with the cost and the two controls
+   no longer fits at the large text size. */
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* A date or time the model resolved or guessed at, rather than read outright.
+   Its own badge in the card footer, carrying the words rather than tinting the
+   field — a wash strong enough to notice sits behind the value you most need
+   to read.
+
+   Two degrees of doubt, told apart by the badge and not by its wording. Grey
+   is the nudge: the source did say something, it was only ambiguous, and a
+   glance settles it. Amber is the warning — the value was invented outright,
+   and that is the case that actually puts a wrong event on a calendar.
+
+   Both used to render in amber, which left one word in 11px type carrying the
+   whole difference between "we read this off what you gave us" and "we made
+   this up". Nobody reads a badge twice. The words still differ; they no longer
+   have to do it alone, and the quieter tier stops competing with the loud one
+   for the same glance. */
+.flag {
+  font-size: var(--text-xs);
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: var(--line);
+  /* Not --muted: it lands under AA at this size, and the whole point of the
+     grey tier is that it stays legible while being quiet. */
+  color: var(--muted-strong);
+  /* Transparent, not absent: the amber tier draws a real border, and without
+     the same width reserved here it would stand 2px taller than the grey one
+     sitting next to it on a mixed card. */
+  border: 1px solid transparent;
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The amber tier alone is outlined. The fill is pale enough that on a white
+   card the badge reads as tinted text rather than as a thing with edges; the
+   border gives the loud tier a shape, and widens the gap to the quiet one
+   beyond just hue — which matters for anyone who can't separate the two by
+   colour at all. */
+.flag-warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn-line);
+}
+
+.props input.title {
+  font-weight: 600;
+}
+
+/* Card properties: a two-column grid, caption left and control right, so every
+   row (Starts, Ends, Location, Notes) lines up. Start and end each get their
+   own row rather than sitting side by side. A datetime-local input needs
+   ~210px in a 12-hour locale to paint its AM/PM segment; two of those do not
+   fit a 380px popup, and Chrome clips the segment rather than scrolling it.
+   Side by side, 7:30 PM rendered as "07:30" — unreadable and unclickable, on
+   exactly the field a calendar tool cannot afford to get wrong. */
+.props {
+  display: grid;
+  grid-template-columns: var(--caption-col) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 6px;
+}
+
+.props > label:not(.inline) {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  /* Notes is a textarea; keep its caption on the first line, not centred. */
+  align-self: start;
+  padding-top: 7px;
+  line-height: 1.5;
+}
+
+.props > input,
+.props > textarea,
+.props > select {
+  min-width: 0;
+}
+
+.props > textarea {
+  min-height: 0;
+  resize: none;
+  line-height: 1.4;
+}
+
+/* Rows without a caption (the all-day toggle) sit in the control column. */
+.props > .props-span {
+  grid-column: 2;
+}
+
+/* The card's More toggle, at the leading edge of the foot when the drawer is
+   shut — the auto margin is what holds it there, opposite the cost and the
+   trash. Closed, the drawer costs the card nothing: it shares a line that was
+   already being spent on the trash alone. Open, the same margin keeps it at the
+   start of the caption cell it moves into. Quiet enough not to be the thing the
+   eye lands on in a ten-event batch, but a real control rather than a
+   footnote. */
+.card-more {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.card-more:hover {
+  color: var(--fg);
+}
+
+/* Down under "More", up under "Less" — the word carries the state and the
+   chevron agrees with it, so it turns rather than swapping for a second glyph.
+   Its rows open into the grid above the button, the same way History's "Show
+   older" reveals rows above itself. */
+.card-more svg {
+  transition: transform 120ms ease;
+}
+
+.card-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+label.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* --- misc ---------------------------------------------------------------- */
+/* A question that has to be answered before anything else. Fixed to the
+   viewport, so it arrives whole no matter how far the screen underneath has
+   been scrolled, and dims that screen rather than sitting inside it. Above the
+   dropzone's layer — a drag can't start while this is up anyway. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  /* Capped to the popup rather than the viewport: they're the same thing in a
+     Chrome popup, but not when this markup is rendered in a tab. */
+  max-width: var(--popup-w);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--fg) 40%, transparent);
+}
+
+.overlay-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  /* Lifts the card off the dimmed screen; in dark mode the dim alone doesn't
+     separate a dark card from a dark page. */
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+}
+
+.overlay-card p {
+  margin: 0;
+}
+
+.range-box {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.range-box label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.result {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.result:last-child {
+  border-bottom: 0;
+}
+
+.result a {
+  color: var(--accent);
+}
+
+.result .ok {
+  color: var(--ok);
+}
+
+.result .bad {
+  color: var(--danger);
+}
+
+/* --- done screen rows ----------------------------------------------------- */
+
+/* Title fills the row; the leave-for-Google icon hugs the right. */
+.result .done-main {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The door out to Google Calendar. Muted at rest so the titles keep the
+   accent to themselves; waking to the accent on hover is what says "button". */
+.result .done-view {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border-radius: 5px;
+  color: var(--muted);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.result .done-view:hover,
+.result .done-view:focus-visible {
+  color: var(--accent);
+  background: var(--header-bg);
+}
+
+.result .done-view:active {
+  transform: translateY(1px);
+}
+
+.title-btn {
+  transition: color 0.15s ease;
+}
+
+/* On the Done screen the titles stand bare — the hover shade and the cursor
+   carry "clickable", and a screenful of underlines read as noise. History
+   keeps its underlines; its rows mix links and actions, and there the
+   underline is what separates them. */
+#done-list .title-btn {
+  text-decoration: none;
+}
+
+/* .result .title-btn (below) re-colours the title; the extra .result here
+   keeps the hover shade winning over it. */
+.result .title-btn:hover,
+.result .title-btn:focus-visible {
+  color: color-mix(in srgb, var(--accent) 78%, var(--fg));
+}
+
+/* The one action left on the Done screen: slim and at the trailing edge — a
+   next step on offer, not a demand. The list above it is the point. */
+.btn-slim {
+  flex: none;
+  margin-left: auto;
+  padding: 5px 11px;
+  font-size: var(--text-sm);
+}
+
+/* The confetti canvas: over everything, blocking nothing, gone when the show
+   ends. Capped to the popup column for the same reason the overlay is — the
+   markup can be rendered in a tab, where the viewport is wider than the app. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  max-width: var(--popup-w);
+  z-index: 30;
+  pointer-events: none;
+}
+
+/* The pin ask on the Done screen. Dressed like the featured pack on the
+   credits screen — accent border, header tint — because it's the same kind of
+   thing: a card that wants something from you and is allowed to say so. It
+   appears once in the life of the install, so it can afford to be seen; the
+   body copy stays a step below full strength so the lead clause still does
+   the catching. */
+.pin-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--ok);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ok) 9%, transparent);
+  color: var(--muted-strong);
+  font-size: var(--text-sm);
+}
+
+.pin-tip p {
+  margin: 0;
+}
+
+.pin-tip strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* The glyph in a filled accent chip, like the featured pack's badge — the
+   splash of colour that makes the card read as an offer rather than a
+   warning. Nudged sizes: the chip needs more box than the bare 14px glyph. */
+.pin-tip-mark {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 999px;
+  /* --accent-fg happens to pair with --ok the same way it pairs with the
+     accent: white on the dark light-theme green, near-black on the pale
+     dark-theme green. */
+  background: var(--ok);
+  color: var(--accent-fg);
+}
+
+/* --- history ------------------------------------------------------------- */
+
+/* One batch = one press of "Add to Calendar": a dated block of result rows. */
+.history-batch {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Title fills the row; the Remove link or Removed tag hugs the right edge. */
+.result .history-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.result .history-title .muted {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.result.removed .history-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.result .linkish {
+  flex: none;
+  color: var(--danger);
+}
+
+/* Undo is the safe direction, so it takes the link colour, not the warning one. */
+.result .linkish.undo {
+  color: var(--accent);
+}
+
+/* While a remove or restore is running the list can't be raced — every button
+   is inert — but only the row being changed says so. Dimming the rest would
+   put back, in miniature, the list-wide flicker that not showing a spinner is
+   meant to avoid, and it lasts under a second either way. */
+.result .linkish:disabled {
+  cursor: default;
+}
+
+/* A row title that opens the editor. It has to read exactly like the link it
+   replaced — same colour, same underline — because to the reader it is still
+   "the name of the event, click it". Only the destination changed. */
+.title-btn {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Beats the danger red `.result .linkish` gives Remove — same specificity, and
+   this rule comes after it. A title is not a destructive control. */
+.result .title-btn {
+  flex: 1;
+  min-width: 0;
+  color: var(--accent);
+}
+
+/* The acting row's button stops being a link and becomes its own status line. */
+.result .linkish.pending {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+
+.history-batch .muted.small {
+  margin-top: 4px;
+}
+
+/* --- edit screen ---------------------------------------------------------- */
+
+/* The card stands alone here rather than in a list, so the gap the list used to
+   provide has to come from the screen. */
+#edit-card {
+  margin-bottom: 10px;
+}
+
+/* An anchor wearing a button, so it can still be middle-clicked into a new tab.
+   Ghost, not primary: leaving for Google is the second thing anyone does on this
+   screen, behind changing something and updating it. Sized to its label — the
+   primary button's flex takes the rest of the row. */
+.edit-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Shrinks before the primary does. At the Large text size the two labels
+     together come to within a pixel of the row, and it's the secondary that
+     should give way — an "Update event" clipped to "Update ev" is a worse
+     button than a shortened link. */
+  flex: 0 1 auto;
+  min-width: 0;
+  text-decoration: none;
+  color: var(--fg);
+}
+
+.edit-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Quieter than the label: the mark is a note about where the button goes, not
+   half of what it says. */
+.edit-open svg {
+  color: var(--muted);
+  flex: none;
+}
+
+/* Pinned to the top so a long review scrolls underneath it rather than
+   carrying it away — the settings button and the back arrow stay reachable at
+   any scroll position. The band is opaque (--header-bg), which is what lets
+   content pass behind it cleanly; z-index keeps it above the cards but below
+   the drop overlay. */
+.brand {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--header-line);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  letter-spacing: 0.01em;
+}
+
+.brand img {
+  border-radius: 3px;
+}
+
+/* The icon, on its own hit box. Sized to the art so the header looks exactly
+   as it did when the icon sat inside the name button; the only tell that it
+   clicks is the cursor and a slight lift on hover. */
+.brand-cal {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.brand-cal:hover img {
+  opacity: 0.75;
+}
+
+/* Reads as the product name, not a control — it only picks up affordances once
+   it actually does something (the summary screen). */
+.brand-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  cursor: default;
+}
+
+.brand-home:enabled {
+  cursor: pointer;
+}
+
+.brand-home:enabled:hover span {
+  text-decoration: underline;
+}
+
+/* The calendar shortcut's tip. Hung off the header's bottom edge — the band is
+   sticky, which makes it the containing block, so absolute positioning here
+   keeps the tip tied to the icon at any scroll position without taking part in
+   the header's own layout. Inverted rather than tinted: it has to read as a
+   passing note about the icon, not as another row of chrome. */
+.cal-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 10px;
+  z-index: 6;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  /* The accent, not an inverted black slab. Black was the only inverted
+     surface in the popup, which is what made it read as a browser tooltip that
+     had wandered in; the accent is the same hue the header band it hangs from
+     is tinted with, so it reads as this app talking. --accent/--accent-fg is
+     already a contrast-checked pair in both themes. */
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 500;
+  font-size: var(--text-xs);
+  letter-spacing: 0;
+  cursor: pointer;
+  /* It floats over the top of the text box for as long as it's up. The shadow
+     is what says "layer above" rather than "collision" — without it the tip
+     and the placeholder underneath read as one muddled block. */
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  animation: cal-tip-in 0.25s ease-out;
+}
+
+/* Points back at the icon, so the sentence has a subject. */
+.cal-tip::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 4px;
+  border: 5px solid transparent;
+  border-bottom-color: var(--accent);
+}
+
+/* The gift note borrows the pill but points at nothing. */
+.gift-tip::before {
+  content: none;
+}
+
+@keyframes cal-tip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+/* Icon-only buttons (header settings toggle, settings back arrow). No fill on
+   hover or when open — the icon just goes from grey to dark. */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.icon-btn:hover,
+.icon-btn[aria-pressed="true"] {
+  color: var(--fg);
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.brand .icon-btn {
+  margin-left: auto;
+}
+
+/* --- settings screen ----------------------------------------------------- */
+.settings {
+  gap: 14px;
+}
+
+/* Left half of the header: icon + name normally, back arrow + "Settings"
+   while the settings screen is open. */
+.brand-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Pull the arrow's hit box left so the glyph lines up with the icon. */
+#brand-settings .icon-btn {
+  margin-left: -6px;
+}
+
+/* Two-way segmented control (Small | Large, Light | Dark). */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 2px;
+  background: var(--field);
+}
+
+/* Padding pairs with the fixed glyph widths below to make every option in
+   every segmented control exactly 36px wide — so Text size and Appearance
+   come out the same length instead of each sizing to its own contents. */
+.segmented button {
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.segmented button[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Text-size options are drawn as "AA" at the two sizes they stand for. Fixed
+   px on purpose — the control shouldn't itself resize when the preference
+   flips, and both buttons share a line-height so their heights match. */
+/* Fixed width, not intrinsic: "AA" at 11px and at 15px are different lengths,
+   which would otherwise make the two options — and the whole control — sizes
+   of their own. 22px clears the wider of the two with room for a font that
+   renders it a little broader. */
+.segmented .aa {
+  display: inline-block;
+  width: 22px;
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 18px;
+}
+
+.segmented .aa-small {
+  font-size: 11px;
+}
+
+.segmented .aa-large {
+  font-size: 15px;
+}
+
+/* Any segmented option drawn as an icon rather than as text — sun and moon
+   for Appearance, thumbs for feedback. Fixed px like the AA glyphs above, so
+   the control never resizes when the preference or the text size flips.
+   `display: block` keeps the svg off the text baseline — left inline it would
+   carry a descender's worth of dead space beneath it. That also makes this
+   box 2px shorter than the AA one next to it (which does sit on a baseline),
+   so the margin puts those 2px back and the two controls line up. */
+.segmented .seg-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  /* Side margins bring the icon's box out to the same 22px the AA glyphs
+     occupy, so both controls end up the same width. */
+  margin: 2px 3px;
+}
+
+/* Settings is one flat list of label / value rows. Groups aren't headed,
+   they're separated: a hairline and a little air between runs of rows. */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-group + .settings-group {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Adjacency can't see that a group is hidden, so the rule above would draw a
+   hairline above the first group actually on screen — a line hanging off the
+   top of Settings with nothing before it. JS marks whichever group is first
+   and the divider stands down for it. */
+.settings-group.group-first {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Account and Credits read as one row about "you" — who's signed in, what
+   they have — not two separate settings, so no hairline between them even
+   when Account is showing (the group-first rule above already handles the
+   case where it isn't). */
+#account-group + #hosted-group {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* And the share invitation continues that same run: the balance says what you
+   have, the card under it says how to get more. A hairline between the two
+   would split one thought into two settings — and would draw a rule between
+   two inset cards, which reads as a seam rather than a divider. The next group
+   down (preferences) keeps its line, which is where the run actually ends. */
+#hosted-group + #share-group {
+  padding-top: 0;
+  border-top: 0;
+}
+
+
+/* One preference per row: label left, control right. */
+.pref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* A read-only value in the control column (spend figures). */
+.pref-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A row that is itself the control — History. Reset the button chrome so it
+   sits in the list like its neighbours; the chevron says it goes somewhere. */
+.pref-link {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pref-link:hover .pref-control {
+  color: var(--fg);
+}
+
+.pref-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+/* The Account row reads as one thing — icon then word — so they sit in their
+   own inline box rather than being spaced apart by the row's own layout. */
+.account-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-label svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.pref-link:hover .account-label svg {
+  color: var(--fg);
+}
+
+/* The signed-in account's initial, on a coloured tile so it reads as "you"
+   rather than another grey glyph in a list of grey glyphs. Rounded to the same
+   radius as every other box rather than a full circle, so it sits in the same
+   family as the fields and buttons around it. Fixed size so a descender or a
+   narrow "I" can't reshape the row. */
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 13px;
+  font-weight: 600;
+  /* The cap sits optically low in a flex-centred box; nudging up by half a
+     pixel centres the letter rather than its line box. */
+  line-height: 1;
+  text-indent: 0.02em; /* letter-spacing would otherwise push it left of centre */
+  padding-bottom: 0.5px;
+  user-select: none;
+}
+
+/* Before sign-in there's no address yet — the generic outline person glyph
+   instead of a filled circle, on an outline ring rather than a solid one, so
+   the row reads as "nobody yet" rather than a swatch that failed to load. */
+.avatar-empty {
+  background: transparent;
+  border: 1.5px solid var(--muted);
+}
+
+/* Sized as a share of whatever avatar it's dropped into (24px row, 38px
+   Account header) rather than a fixed pixel value, so one glyph serves both. */
+.avatar-icon {
+  display: block;
+  width: 62%;
+  height: 62%;
+}
+
+/* The Account screen's own header: the initial, then who and where, so the
+   screen opens by answering "whose account is this?" before listing actions. */
+.account-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+/* With no "where" line the text is a single row against a 38px tile, and
+   top-aligning it leaves the tile hanging into the space below. Centred, the
+   two read as one row. Kept to flex-start when the line is there, so the tile
+   relates to the address rather than to the middle of a paragraph. `:has()`
+   is safe: the manifest floors Chrome at 120 and it shipped in 105. */
+.account-head:has(#account-where[hidden]) {
+  align-items: center;
+}
+
+/* Same shape on the Account screen, just scaled up — the radius is inherited
+   from .avatar so the two can't drift apart. */
+.avatar-lg {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+}
+
+/* The text half of the Account header — the address line, then what that
+   account is for. min-width lets it shrink below its longest word, which is
+   what allows a long address to wrap instead of widening the popup. */
+.account-id {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Address and version, one at each end. Baseline-aligned rather than centred:
+   they are two different type sizes, and sitting them on a shared baseline is
+   what makes them read as one line instead of two things side by side. */
+.account-id-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-email {
+  display: block;
+  font-weight: 500;
+  /* A long address shouldn't push the layout wider than the popup. */
+  overflow-wrap: anywhere;
+}
+
+/* When the balance is spent, the figure's slot carries the way to fix that,
+   so it reads as the action it is rather than as another statistic. */
+.pref-value.is-action {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* Credit packs, side by side like a pricing page: the price is the headline,
+   and the 500 pack — cheaper per credit — is tinted and badged as the better
+   deal. The whole card is the buy button; the "Buy" bar inside only marks
+   where the click ends up. */
+.packs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.pack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 14px 12px;
+  cursor: pointer;
+}
+
+.pack:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.pack:hover:not(:disabled) .pack-cta {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pack:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pack-featured {
+  border-color: var(--accent);
+  background: var(--header-bg);
+}
+
+.pack-badge {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted-strong);
+  margin-bottom: 4px;
+}
+
+.pack-featured .pack-badge {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.pack-price {
+  font-size: calc(var(--text-xl) * 1.5);
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.pack-size {
+  font-weight: 600;
+}
+
+.pack-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin-bottom: 6px;
+}
+
+/* Sits at the bottom whatever the card above it wraps to, so the two "Buy"
+   bars stay level. Filled on the featured card, quiet on the other — the
+   plain one only takes the accent when its card is already hovered. */
+.pack-cta {
+  margin-top: auto;
+  width: 100%;
+  text-align: center;
+  font-weight: 600;
+  padding: 7px 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+
+.pack-featured .pack-cta,
+.pack-featured:hover:not(:disabled) .pack-cta {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+/* Stripe's blurple, both themes — a brand mark, not a themed icon. The dark
+   value is Stripe's own lighter step so the mark doesn't sink into the
+   background. */
+:root {
+  --stripe: #635bff;
+}
+
+:root[data-theme="dark"] {
+  --stripe: #7a73ff;
+}
+
+/* Margins are asymmetric on purpose: the screen's own flex gap already
+   supplies 10px above (from the cards), so margin-top only needs to add the
+   screen's 12px padding to match — putting the note as far below the cards
+   as it sits above the popup's bottom edge. */
+.stripe-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 12px 0 10px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* The wordmark's own baseline sits above its descender ("p"), so a small
+   nudge down makes it read as sharing the sentence's baseline. */
+.stripe-mark {
+  fill: var(--stripe);
+  margin-top: 2px;
+}
+
+/* Credits at a glance. The track's full width is one pack, so a fresh 100
+   fills it and a bigger balance simply stays full — the exact number is the
+   line above; this is only the shape of it. */
+/* The credits readout as a card. The only bordered run in Settings, because
+   it's the only one that reports a state rather than offering a setting —
+   everything else is a label and a control on a flat list. Padding indents the
+   row from the list's own left edge, which is what makes it read as a card
+   sitting on the page rather than another row with a line drawn round it. */
+.credit-box {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  /* Inset from the flat rows above and below, so the card reads as sitting on
+     the list rather than as one more full-width row with a line round it. */
+  margin-inline: 6px;
+  /* The bottom carries an extra 0.25em over the top because the label's line
+     box adds exactly that much half-leading above its glyphs — ((1.5em − 1em)
+     ÷ 2) at the stylesheet's 1.5 line-height. Equal numbers would leave the
+     text sitting visibly low; equal *optical* gaps is what actually looks
+     centred, and the em keeps it right at the Large text size too. */
+  padding: 11px 12px calc(11px + 0.25em);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+/* The track is the same colour as the box's own border, so on the card it
+   would read as a seam rather than an empty bar. One step stronger separates
+   the two without turning the empty state into a second filled state. */
+.credit-box .meter {
+  background: color-mix(in srgb, var(--line) 65%, var(--muted));
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 250ms ease;
+}
+
+/* Account actions: leaving is a quiet button on the left, deleting is held at
+   the far edge so the two can't be hit for one another. */
+/* The feedback box and its Send, revealed together once a thumb is picked.
+   Its own column because .settings-group's gap can't reach inside a child. */
+#feedback-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Send sizes to its label and sits at the trailing edge, like #consent-ok —
+   a full-width primary bar would make a two-line aside look like the main
+   event. The auto margin holds it opposite the "sent anonymously" line. */
+#feedback-send {
+  flex: none;
+  margin-left: auto;
+}
+
+/* The version, at the far end of the address line. Not a row of its own: it
+   is an identifier, like the address it sits opposite, and pairing the two
+   answers "which account, which build" in one glance. `flex: none` so a long
+   address gives up the space rather than pushing the version off the edge,
+   and nowrap so "Version 1.1.2" can never break across two lines. */
+.version-note {
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* Delete account, demoted from a button to text. Beside Sign out as a matching
+   outlined box it read as the second of two equally likely choices; as a link
+   it reads as the thing you go looking for. The colour is what keeps it from
+   disappearing altogether, and the in-place confirm is still what catches a
+   misclick. */
+.linkish.danger {
+  color: var(--danger);
+}
+
+#account-delete,
+#account-delete-yes {
+  margin-left: auto;
+}
+
+/* Purchases read as a short ledger, tighter than a run of preference rows. */
+#purchases-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Beat the plain `input[type=number]` padding so the field stays compact. */
+.pref-control input.num {
+  width: 72px;
+  padding: 5px 7px;
+}
+
+/* Key row: masked key as plain monospace text, actions as links beside it. */
+.settings .key-status {
+  gap: 10px;
+  min-width: 0;
+}
+
+.mono-plain {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-sm);
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The one heading Settings allows itself: Connected Calendars leads its group,
+   with Add where a value would sit — a named button rather than a bare
+   icon, since it's the only control the run has. */
+.pref-head {
+  font-weight: 600;
+}
+
+/* Add rides in the section's head row, where a value would sit, so it's cut
+   down from a full .btn: the row is a line of text, and a 36px button would
+   set its height instead of following it. */
+.add-cal-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+.add-cal-caret {
+  color: var(--muted);
+  transition: transform 0.12s ease;
+}
+
+.add-cal-btn[aria-expanded="true"] .add-cal-caret {
+  transform: rotate(180deg);
+}
+
+/* The open list, a sibling of the head row rather than a child — full section
+   width, so the rows have room for a mark, a name and the "Coming soon" tag
+   without crowding. */
+.add-cal-menu {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.add-cal-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  padding: 8px 11px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.add-cal-item + .add-cal-item {
+  border-top: 1px solid var(--line);
+}
+
+.add-cal-item:hover:enabled {
+  background: color-mix(in srgb, var(--fg) 4%, var(--field));
+}
+
+/* Not pressable yet, and reads that way — but the mark keeps its colour so the
+   row still says which provider is coming. */
+.add-cal-item:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+
+.add-cal-mark {
+  flex: none;
+}
+
+.add-cal-soon {
+  margin-left: auto;
+  flex: none;
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+/* One connected Google account: email row, then its calendar picker. */
+.gcal-account {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The account row is the way into that account's own screen. With the chevron
+   gone, hover is what has to say so — inset a little and pulled back out by the
+   same amount, so the tint has room without shifting the row off the list's
+   left edge. */
+.gcal-row {
+  padding: 3px 6px;
+  margin: -3px -6px;
+  border-radius: 6px;
+}
+
+.gcal-row:hover {
+  background: color-mix(in srgb, var(--fg) 4%, var(--field));
+}
+
+.gcal-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gcal-email span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A destructive icon (the trashes) reads as removal before it's pressed. */
+.icon-btn.danger:hover {
+  color: var(--danger);
+}
+
+/* An account's calendars, indented beneath its email. The starred one is
+   where events land; the rows are the selector. */
+.gcal-cals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 14px;
+}
+
+/* A calendar is a plain line here, not a control: events go to Main unless the
+   review screen says otherwise, so there is nothing on this row to pick. */
+.gcal-cal {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 0;
+  font-size: var(--text-sm);
+  color: var(--fg);
+}
+
+/* The calendar's own colour, straight from Google — the same rounded square
+   Google Calendar puts beside each entry in "My calendars", so a calendar is
+   recognisable here by the colour it already has there. An identity cue only:
+   the name beside it always says the same thing, so nothing is carried by
+   colour alone, and a calendar Google gave no colour for renders no swatch
+   rather than a grey one that would claim the calendar is grey. The inset ring
+   keeps pale colours from dissolving into a light background. */
+.cal-swatch {
+  /* inline-block so it keeps its shape even outside a flex row; `flex: none`
+     keeps it from being squeezed inside one. */
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--line);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
+/* --- drop target --------------------------------------------------------- */
+
+/* Covers everything, including the header and footer: a drag aimed at the
+   window should land wherever it is let go, not only inside the text box. */
+.dropzone {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  /* Transparent to the pointer, so appearing under the cursor mid-drag doesn't
+     fire another enter/leave pair and fight the depth counter. */
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+
+.dropzone-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius);
+  color: var(--accent);
+}
+
+ul.plain {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-sm);
+}
+
+.key-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-sm);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px 9px;
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 32px 0;
+}
+
+.steps {
+  padding-left: 20px;
+  line-height: 1.8;
+  font-size: var(--text-sm);
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- onboarding (first-run tour) ----------------------------------------- */
+/* The confetti overlay is absolute with pointer-events off, so the burst adds
+   no height to the popup and can't swallow the Next click. */
+#screen-welcome {
+  position: relative;
+  text-align: center;
+  padding-block: 30px 22px;
+}
+
+#screen-welcome .head {
+  font-size: var(--text-xl);
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 10px;
+  border-radius: 1px;
+  animation: confetti-fall 2.2s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+
+/* The travel distance is tuned to the welcome screen's ~150px height: pieces
+   stay opaque for most of the fall and fade out just past the bottom edge,
+   instead of vanishing mid-air. */
+@keyframes confetti-fall {
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(var(--dx, 0px), 190px) rotate(var(--rot, 540deg));
+    opacity: 0;
+  }
+}
+
+/* One size, one place, every step of the tour. Sized to the label rather than
+   stretched by .btn-primary's flex, and parked at the trailing edge where the
+   consent screen's button already sits — so Next neither moves nor resizes as
+   the steps advance, and the last step's button lands where the others were. */
+#welcome-next,
+#how-next,
+#how2-next,
+#how3-next {
+  flex: none;
+  margin-left: auto;
+  padding-inline: 28px;
+  /* A floor, not a width, and in em so it tracks the type scale: padding alone
+     would size each button to its own label, and the last step's "Done" came
+     out 3px narrower than "Next" — enough for the button to twitch on the step
+     where the eye is already on it. */
+  min-width: 7em;
+}
+
+/* The welcome step carries no progress bar and no back arrow — there is nothing
+   behind it and nothing measured yet — so its one button has the row to itself
+   and sits in the middle rather than pinned to an edge it doesn't share. */
+#welcome-next {
+  margin-inline: auto;
+}
+
+/* One height for every step of the tour, so the popup stops growing and
+   shrinking as you click through it. The three vignette steps set the number —
+   theirs is the tallest content — and the disclosure is padded up to meet
+   them.
+
+   A floor rather than a fixed height, and on all four rather than the
+   disclosure alone: shared, it holds them together if one step's copy ever
+   grows a line. The number itself can't be derived from the artwork in CSS, so
+   it is a token per text size (like --cards-max-h) and wants re-measuring if a
+   vignette ever changes size. */
+#screen-how,
+#screen-how2,
+#screen-how3,
+#screen-consent {
+  min-height: var(--tour-step-h);
+}
+
+/* Without this the disclosure's buttons would sit halfway up the taller screen
+   with dead space under them. At the bottom, "Agree and continue" lands exactly
+   where "Next" was on the step before — the primary button holding still from
+   step to step is the point of matching the heights at all. */
+#screen-consent .row {
+  margin-top: auto;
+}
+
+/* Authored fully visible; the backwards fill holds it transparent through the
+   2s delay while it stays in the tab order and clickable — no keyboard trap,
+   and with animations off it is simply visible from the start. */
+.reveal-late {
+  animation: rise-in 0.5s ease-out 2s backwards;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.how-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Unboxed: the artwork is the illustration, and a frame around it read as a
+   control the tour was asking to be pressed. The fill went with the border —
+   --field matches --bg in light but not in dark, so keeping it would have left
+   dark mode with a panel light mode doesn't have. */
+.how-vignette {
+  margin: 0;
+  padding: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.how-vignette svg {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+
+/* SVG parts are colored here, not in the markup, so both themes hold. */
+/* The miniature of this popup: frame, tinted header band, red brand mark, and
+   the title reduced to a stroke — enough for "that's this window" at a glance. */
+.how-frame {
+  fill: var(--bg);
+  stroke: var(--muted);
+}
+
+.how-band {
+  fill: var(--header-bg);
+}
+
+.how-brand {
+  fill: var(--danger);
+}
+
+.how-band-line {
+  stroke: var(--muted);
+}
+
+/* Step 1's target: the same dashed accent zone the real drop overlay draws. */
+.how-zone {
+  stroke: var(--accent);
+  fill: transparent;
+  animation: how-zone 4s ease-in-out infinite;
+}
+
+/* The zone lights up while the document sits inside it (the glide's dwell). */
+@keyframes how-zone {
+  0%,
+  32%,
+  75%,
+  100% {
+    fill: transparent;
+  }
+
+  42%,
+  66% {
+    fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+}
+
+/* Step 2's target: the input box, with the pasted lines popping in. */
+.how-field {
+  fill: var(--field);
+  stroke: var(--line);
+}
+
+.how-typed {
+  stroke: var(--accent);
+}
+
+/* Step 3's source popup holds its text at rest — same look as the pasted
+   lines, minus the animation. */
+.how-note {
+  stroke: var(--accent);
+}
+
+/* Step 3's destination: the calendar the events land on. */
+.how-cal {
+  fill: var(--header-bg);
+  stroke: var(--line);
+}
+
+.how-cal-line {
+  stroke: var(--muted);
+}
+
+/* The landed events, popping in as the flowing fragment arrives (38%). */
+.how-bar {
+  fill: var(--accent);
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: how-pop 4s ease-out infinite;
+}
+
+.how-bar-alt {
+  fill: var(--ok);
+}
+
+.how-bar-2 {
+  animation-delay: 0.3s;
+}
+
+.how-doc {
+  fill: var(--bg);
+  stroke: var(--accent);
+}
+
+.how-doc-line {
+  stroke: var(--muted);
+}
+
+/* The paste vignette's keycaps: field surface, accent edge, the label in the
+   foreground colour so both themes hold. SVG <text> takes its font from here —
+   it inherits nothing useful from the page. */
+.how-key {
+  fill: var(--field);
+  stroke: var(--accent);
+}
+
+.how-key-label {
+  font: 600 9px system-ui, -apple-system, "Segoe UI", sans-serif;
+  fill: var(--fg);
+}
+
+.how-key-plus {
+  font: 600 10px system-ui, -apple-system, "Segoe UI", sans-serif;
+  fill: var(--muted);
+}
+
+/* The document drifts along the dashed path and into the drop zone, dwells
+   there while the zone lights up, and returns; the keyframe percentages carry
+   the pause. The unanimated base state is a sensible static frame (document
+   beside the popup, zone drawn), which is exactly what the reduced-motion
+   block leaves behind. */
+.how-file {
+  animation: how-glide 4s ease-in-out infinite;
+}
+
+@keyframes how-glide {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  35%,
+  70% {
+    transform: translateX(90px);
+  }
+}
+
+/* The pasted lines pop into the box as the flowing fragment arrives (38%). */
+.how-typed {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: how-pop 4s ease-out infinite;
+}
+
+.how-typed-2 {
+  animation-delay: 0.3s;
+}
+
+@keyframes how-pop {
+  0%,
+  38% {
+    transform: scaleX(0);
+  }
+
+  50%,
+  85% {
+    transform: scaleX(1);
+  }
+
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+/* The shortcut being pressed: a short dip at the top of each loop, timed so
+   the flowing text leaves right as the keys come back up. */
+.how-keys {
+  transform-box: fill-box;
+  animation: how-press 4s ease-in-out infinite;
+}
+
+@keyframes how-press {
+  0%,
+  14%,
+  100% {
+    transform: translateY(0);
+  }
+
+  5%,
+  9% {
+    transform: translateY(1.5px);
+  }
+}
+
+/* A pasted fragment riding the path into the calendar, fading in as it leaves
+   the keys and out as it arrives — just before the event bar pops (38%). The
+   authored position is mid-path, so the reduced-motion static frame reads as
+   text sitting between the shortcut and the calendar. */
+.how-flow {
+  transform-box: fill-box;
+  animation: how-flow 4s ease-in-out infinite;
+}
+
+@keyframes how-flow {
+  0%,
+  10% {
+    transform: translateX(-8px);
+    opacity: 0;
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  36% {
+    transform: translateX(22px);
+    opacity: 0.9;
+  }
+
+  44%,
+  100% {
+    transform: translateX(27px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.5s;
+  }
+
+  .meter-fill,
+  .tour-bar,
+  .card-more svg {
+    transition: none;
+  }
+
+  /* JS already skips spawning confetti; this covers the container either way.
+     Killing the tour animations leaves the Next button visible immediately
+     and the vignettes as static illustrations. */
+  .confetti {
+    display: none;
+  }
+
+  .cal-tip,
+  .first-use,
+  .reveal-late,
+  .how-file,
+  .how-keys,
+  .how-flow,
+  .how-zone,
+  .how-typed,
+  .how-bar {
+    animation: none;
+  }
+}
+
+/* --- options page -------------------------------------------------------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 18px;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field .hint {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.note {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  font-size: var(--text-sm);
+  margin: 0 0 18px;
+}
+
+.saved {
+  color: var(--ok);
+  font-size: var(--text-sm);
+}
+
+/* Sign-in screen: a centred stack — headline, one line of support, the Google
+   button. The headline stays an <h2 class="head"> because show() moves focus
+   to .head to announce the screen.
+
+   The spacing here is deliberately tight: Chrome resizes the popup to each
+   screen, and this one is sized to land at the input screen's height (187px
+   at the Small text size) so pressing Next doesn't jump the window. The back
+   arrow floats over the hero rather than taking a row of its own for the
+   same reason. Measured, not derived — retune if either screen's content
+   changes. */
+#screen-mode {
+  position: relative;
+}
+
+#screen-mode > .head-title {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+
+.mode-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 20px 7px;
+}
+
+.mode-headline {
+  font-size: var(--text-lg);
+}
+
+.mode-sub {
+  margin: 2px 0 18px;
+  color: var(--muted-strong);
+}
+
+/* Wider and a touch taller than the inline Settings variant — it's the only
+   action on the screen. flex: none undoes the row-filling flex: 1 above. */
+.mode-hero .btn-google {
+  flex: none;
+  width: 100%;
+  max-width: 290px;
+  padding: 10px 14px;
+}
+
+.mode-hero #mode-msg {
+  margin: 10px 0 0;
+}
+
+/* Google's sign-in button, to Google's own spec: neutral surface, hairline
+   border, the four-colour G at full size, then the label. Not the app's blue
+   primary — Google's guidelines don't allow the mark to be recoloured or sat
+   on an arbitrary fill, and the standard shape is what makes a sign-in button
+   recognisable as one. --field/--fg/--line rather than fixed white and grey,
+   so the same rule produces Google's light button in light mode and its dark
+   button in dark. */
+.btn-google {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  padding: 9px 13px;
+  background: var(--field);
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+
+/* Mark pinned at the leading edge, label centred in what's left — Google's
+   layout for a full-width button. Done with flex rather than absolute
+   positioning so a long label at the Large text size wraps clear of the mark
+   instead of running under it. */
+.btn-google > span {
+  flex: 1;
+  text-align: center;
+}
+
+.btn-google:hover:enabled {
+  background: color-mix(in srgb, var(--fg) 4%, var(--field));
+}
+
+/* The mark keeps its own four colours in both themes — it is Google's, not
+   ours to theme — so its paths carry explicit fills and ignore currentColor. */
+.btn-google .g-mark {
+  flex: none;
+}
+
+/* --- share ---------------------------------------------------------------- */
+/* The invitation at the foot of Settings, and the one coloured thing in it.
+   Everything above is a setting you came here to change; this is an offer, and
+   a row that looked like its neighbours would be skimmed past with them. The
+   tint is the accent at a tenth strength — enough to lift it off the list, far
+   short of the filled accent a primary button wears, because this is an
+   invitation and not the screen's action. */
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* .pref-link sets width:100%, which against the inset margin below would
+     make the card 12px wider than the list and hang it past the credits card
+     it has to line up with. The group is a stretching flex column, so auto is
+     the full width minus the margins — which is the whole point of them. */
+  width: auto;
+  /* Inset to the same 6px as the credits card at the top of Settings: the two
+     coloured boxes are the only cards in the list and they have to agree. */
+  margin-inline: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--bg));
+}
+
+.share-row:hover {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+}
+
+/* Answered. Everything that made it a card comes off, so it sits flush in the
+   list at the same left edge as History and the preference rows rather than
+   inset like the credits card above it. The gift stays — it is what makes the
+   row findable at a glance in a list of plain labels — but it drops a size,
+   since a 19px glyph that was holding up two lines is top-heavy over one. */
+.share-row.is-quiet {
+  margin-inline: 0;
+  padding: 0;
+  background: none;
+  border-width: 0;
+}
+
+.share-row.is-quiet:hover {
+  background: none;
+}
+
+.share-row.is-quiet .share-title {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.share-row.is-quiet .share-gift {
+  font-size: 16px;
+}
+
+/* The chevron rejoins the muted-until-hover behaviour every other row's
+   control has (.pref-link:hover .pref-control), instead of keeping the accent
+   it wears on the card. */
+.share-row.is-quiet .share-chevron {
+  color: var(--muted);
+}
+
+.share-row.is-quiet:hover .share-chevron {
+  color: var(--fg);
+}
+
+.share-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The emoji renders at whatever the system draws it as, so it gets a fixed box
+   rather than being allowed to set the row's height — a colour glyph with its
+   own metrics would otherwise push the two lines of text off centre. */
+.share-gift {
+  flex: none;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.share-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.share-title {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--accent) 80%, var(--fg));
+}
+
+/* --muted-strong rather than --muted, which every other secondary line in the
+   popup uses: those sit on the plain background, and this one sits on the
+   tint. The 9% accent behind it costs about half a point of contrast — enough
+   to drop --muted to 3.9:1 in light, under AA for text this size. The stronger
+   token puts it back over 6. */
+.share-sub {
+  color: var(--muted-strong);
+  font-size: var(--text-sm);
+}
+
+.share-chevron {
+  flex: none;
+  margin-left: auto;
+  color: color-mix(in srgb, var(--accent) 70%, var(--muted));
+}
+
+.share-row:hover .share-chevron {
+  color: var(--accent);
+}
+
+/* The link, as a thing to be carried elsewhere rather than read. Boxed and
+   selectable in one gesture, so the Copy button below has a fallback that
+   needs no explaining when the clipboard is refused. */
+.share-link-box {
+  display: flex;
+  align-items: center;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--field);
+  overflow-x: auto;
+}
+
+.share-link {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-md);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.share-copy {
+  flex: none;
+}
+
+/* Confirmation in the button's own place, so nothing below it moves. Green
+   rather than accent: it reports that something happened, which is what every
+   other ok-tier message in here is coloured for. */
+.share-copy.is-copied {
+  background: var(--ok);
+  color: var(--bg);
+}
+
+.share-earned {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* --- redeem --------------------------------------------------------------- */
+/* Kept quiet under the packs: a friend's code is worth 2 credits, and a shop
+   screen that opened with a coupon field would be arguing against its own
+   prices. The disclosure is a plain line of text until it's pressed. */
+.redeem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.redeem-link {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  align-self: flex-start;
+}
+
+.redeem-link:hover {
+  color: var(--fg);
+  text-decoration: underline;
+}
+
+.redeem-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The disclosure under Share sits after the earned line, a step further from
+   the button than that line is: it is a footnote to the screen, not a status
+   about the copy that just happened. */
+.share-note {
+  margin-top: 4px;
+}
+
+/* Codes are drawn from an alphabet with every ambiguous glyph removed, and
+   they get typed off somebody else's screen — so the field shows them the way
+   the landing page does: monospaced, spaced out, and never lower case. */
+.redeem-form input {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

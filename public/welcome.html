@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pin Quick Add Calendar</title>
+    <link rel="icon" href="icons/icon32.png" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <!-- Opened once, on a fresh install (background.js, onInstalled). Chrome puts
+       a new extension in the puzzle-piece menu rather than on the toolbar, so
+       the one thing a new install most needs is to be shown where it went.
+
+       An extension page rather than a page on quickaddcal.com, for one reason:
+       only an extension page can ask Chrome whether the icon is actually on the
+       toolbar (chrome.action.getUserSettings). So this page can notice the
+       moment it has been pinned, say so, and hand straight over to the popup —
+       where a website could only point and hope. It makes no network requests
+       and stores nothing. -->
+  <body>
+    <!-- The toolbar is outside the page, and where the puzzle piece sits in it
+         differs from person to person. Chrome lets people pin its own buttons —
+         downloads, history, passwords, reading mode — to the right of it, which
+         moves it anywhere from about 100px to 250px in from the window's edge.
+         The first version pointed a sharp arrow at one of those distances and
+         missed on the first real toolbar it met.
+
+         So this doesn't claim a spot. It lights the edge of the page under the
+         side of the toolbar where extensions always live, points up into that,
+         and shows the glyph to look for — which is the part people actually
+         need. Nothing here can be wrong about a toolbar it cannot see. -->
+    <div class="toolbar-glow" aria-hidden="true"></div>
+    <!-- Right-aligned, with the arrow at the end of the sentence. The right-hand
+         end of the toolbar is icons on every toolbar there is — the address bar
+         never reaches it — so a line that ends there, pointing up, is true
+         whoever is reading it. A pointer centred under the glow landed on the
+         address bar of an uncrowded toolbar. -->
+    <div class="pointer" aria-hidden="true">
+      <p class="pointer-label" data-when="unpinned">
+        Look for the <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" /></svg> puzzle piece up in your toolbar <svg class="pointer-arrow" viewBox="0 0 24 32"><path d="M12 30V4M4 12l8-8 8 8" /></svg>
+      </p>
+      <p class="pointer-label" data-when="pinned" hidden>Your calendar icon is up there now <svg class="pointer-arrow" viewBox="0 0 24 32"><path d="M12 30V4M4 12l8-8 8 8" /></svg></p>
+    </div>
+
+    <main class="welcome">
+      <p class="eyebrow">
+        <img src="icons/icon32.png" alt="" width="20" height="20" />
+        Quick Add Calendar is installed
+      </p>
+
+      <!-- Both states are written here rather than in welcome.js, so the words
+           live with the rest of the page's words. The live region is what
+           makes a screen reader say it when pinning flips them. -->
+      <div class="intro" aria-live="polite">
+        <h1 data-when="unpinned">Pin Quick Add to your toolbar</h1>
+        <p class="lead" data-when="unpinned">
+          Chrome hides new extensions in the puzzle-piece menu. Pin it, and it's one
+          click away whenever you spot a date.
+        </p>
+        <h1 data-when="pinned" hidden>Pinned. You're all set.</h1>
+        <p class="lead" data-when="pinned" hidden>
+          Whenever you see a date — in an email, a screenshot, a PDF — click the
+          calendar icon up top and paste it in.
+        </p>
+      </div>
+
+      <!-- The two clicks, acted out on a small drawing of Chrome's toolbar. It is
+           decoration: the steps below say the same thing in words, which is why
+           the whole figure is hidden from assistive tech. Loops until the real
+           icon is pinned, then settles on the finished toolbar. Coordinates are
+           in the viewBox, so the choreography in welcome.css scales with it. -->
+      <figure class="demo" aria-hidden="true">
+        <svg viewBox="0 0 480 190">
+          <rect class="m-toolbar" x="0" y="0" width="480" height="56" />
+          <rect class="m-rule" x="0" y="55" width="480" height="1" />
+          <rect class="m-page" x="0" y="56" width="480" height="134" />
+          <rect class="m-line" x="28" y="86" width="164" height="10" rx="5" />
+          <rect class="m-line" x="28" y="108" width="116" height="10" rx="5" />
+          <rect class="m-line" x="28" y="130" width="140" height="10" rx="5" />
+
+          <rect class="m-pill" x="14" y="12" width="262" height="32" rx="16" />
+          <text class="m-url" x="36" y="33">calendar.google.com</text>
+
+          <!-- Where a pinned extension appears: left of the puzzle piece. -->
+          <g class="m-pinned">
+            <circle class="m-ring" cx="334" cy="28" r="15" />
+            <image href="icons/icon32.png" x="324" y="18" width="20" height="20" />
+          </g>
+
+          <circle class="m-press" cx="372" cy="28" r="16" />
+          <g class="m-icon" transform="translate(362 18) scale(0.8333)">
+            <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" />
+          </g>
+
+          <circle class="m-avatar" cx="410" cy="28" r="11" />
+          <g class="m-dots">
+            <circle cx="446" cy="21" r="1.8" />
+            <circle cx="446" cy="28" r="1.8" />
+            <circle cx="446" cy="35" r="1.8" />
+          </g>
+
+          <g class="m-panel">
+            <rect class="m-panel-bg" x="196" y="62" width="268" height="96" rx="10" />
+            <text class="m-panel-title" x="214" y="88">Extensions</text>
+            <rect class="m-row-hover" x="204" y="102" width="252" height="44" rx="8" />
+            <image href="icons/icon32.png" x="216" y="114" width="20" height="20" />
+            <text class="m-row-text" x="246" y="129">Quick Add Calendar</text>
+            <circle class="m-pin-press" cx="430" cy="124" r="15" />
+            <g class="m-pin" transform="translate(421 115) scale(0.75)">
+              <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+            </g>
+          </g>
+
+          <g class="m-cursor">
+            <path d="M0 0 L0 18 L4.8 13.6 L8 21 L11 19.8 L7.8 12.6 L14 12.6 Z" />
+          </g>
+        </svg>
+      </figure>
+
+      <ol class="steps">
+        <li>
+          <span class="step-mark"><span data-when="unpinned">1</span><span data-when="pinned" hidden>✓</span></span>
+          <span>
+            Click the <strong>puzzle piece</strong>
+            <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z" /></svg>
+            at the top right of Chrome.
+          </span>
+        </li>
+        <li>
+          <span class="step-mark"><span data-when="unpinned">2</span><span data-when="pinned" hidden>✓</span></span>
+          <span>
+            Click the <strong>pin</strong>
+            <svg class="inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></svg>
+            next to Quick Add Calendar.
+          </span>
+        </li>
+      </ol>
+
+      <div class="next" data-when="pinned" hidden>
+        <button id="try" class="try" type="button">Try it now</button>
+        <p id="try-hint" class="hint" hidden>Click the calendar icon at the top right of Chrome.</p>
+      </div>
+    </main>
+
+    <script type="module" src="welcome.js"></script>
+  </body>
+</html>

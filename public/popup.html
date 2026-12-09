@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Quick Add Calendar</title>
+  </head>
+  <body class="popup">
+    <header class="brand">
+      <!-- Sourced from the 128px art, not icon16.png. At 16 square the small
+           file has no room for the day squares and renders as a red blob; the
+           toolbar looks different because Chrome picks a larger source on a
+           hi-DPI screen. Downscaling the big one here matches what the toolbar
+           shows, at any pixel density. -->
+      <span id="brand-main" class="brand-side">
+        <!-- The icon is its own control: a way out to Google Calendar from any
+             screen. The tab opens in front, and Chrome closes this popup the
+             moment it takes focus — the two can't both be had, and landing on
+             the calendar is the point of the shortcut. Unreachable from review
+             and edit, where the header is a title bar instead, so the screens
+             with something to lose can't be left by this route. -->
+        <button id="brand-cal" class="brand-cal" type="button"
+                title="Open Google Calendar in a new tab"
+                aria-label="Open Google Calendar in a new tab">
+          <img src="icons/icon128.png" alt="" width="16" height="16" />
+        </button>
+        <!-- On the summary screen the name is a shortcut back to a clean input
+             screen — the same thing "Add something else" does. Disabled
+             everywhere else: from review it would throw away events already
+             paid for, and from input it would wipe what you'd typed. Disabled
+             rather than inert-styled so it isn't a dead tab stop. -->
+        <button id="brand-home" class="brand-home" type="button" disabled>
+          <span>Quick Add Calendar</span>
+        </button>
+      </span>
+      <!-- While Settings is open the header becomes its title bar: back arrow
+           and "Settings" replace the icon and product name. -->
+      <span id="brand-settings" class="brand-side" hidden>
+        <button id="settings-back" class="icon-btn" type="button" title="Back" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+        <span id="brand-title">Settings</span>
+      </span>
+      <!-- The account, in the slot the gear vacates once Settings is open —
+           there is no point offering Settings from inside Settings, and the
+           back arrow on the left already closes it. Shown only on Settings
+           itself, and only once there's an account to open (see show() and
+           paintAccountButton). -->
+      <button id="account-open" class="icon-btn" type="button" title="Account" aria-label="Account" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="3.4" />
+          <circle cx="12" cy="9.9" r="2.8" />
+          <path d="M7.4 17.2c0-1.2 1-2 2.1-2.4a7.7 7.7 0 0 1 5 0c1.1.4 2.1 1.2 2.1 2.4" />
+        </svg>
+      </button>
+      <!-- Settings: usage, preferences, API key. Toggles an in-popup screen and
+           back again, so it doubles as its own close button. -->
+      <button id="settings-btn" class="icon-btn" type="button" title="Settings" aria-label="Settings" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+        </svg>
+      </button>
+      <!-- Shown once ever, on the third open — see countOpen. It hangs below
+           the band rather than sitting in it, so the header keeps its height
+           and nothing reflows underneath when it appears. Worded like a
+           tip, but it leaves the icon unnamed: the caret supplies the subject,
+           and naming it again only made the tip wider — width is what it costs,
+           since every pixel of it sits over the input box. Click
+           to dismiss, and it goes on its own besides; not a tab stop, because
+           a tip that steals focus from the box you came here to type in is
+           worse than no tip at all. -->
+      <div id="cal-tip" class="cal-tip" role="status" hidden>Tip: click to open Google Calendar</div>
+      <!-- The once-per-gift thank-you. Same pill as the tip above, minus the
+           caret, since it is about the account rather than an icon. -->
+      <div id="gift-tip" class="cal-tip gift-tip" role="status" hidden></div>
+    </header>
+
+    <!-- Settings. Reached from the header icon on any screen; the header's back
+         arrow returns to where you were. One flat list of label / value rows —
+         no headings, no boxes — in three runs separated by a hairline: what it
+         has cost, how it behaves, and the key. Usage first because it's what
+         people come to check. -->
+    <section id="screen-settings" class="screen settings" hidden>
+      <!-- Credits are the only engine on offer, so there is no "Runs on" row
+           to pick between them — just what's left and the way to top it up.
+           The own-key groups below are still in the markup and still rendered
+           by renderModeGroups; nothing routes to them while mode is pinned. -->
+      <div id="hosted-group" class="settings-group" hidden>
+        <!-- Boxed, unlike every other run in Settings: the balance and the bar
+             are one readout about one thing, and the border is what says so.
+             The inset also sets it apart from the preference rows below, which
+             are settings you change rather than a state you check. -->
+        <div class="credit-box">
+          <!-- The row is itself the way to buy, so the balance sits where the
+               action would and becomes the action when there's nothing left. No
+               standing Buy button: topping up is a thing you go and do, not a
+               thing Settings should keep asking for. -->
+          <button id="credits-open" class="pref pref-link" type="button">
+            <span>Credits</span>
+            <span class="pref-control">
+              <span id="stat-credits" class="pref-value">—</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </span>
+          </button>
+          <!-- The figure is the fact; the bar is the glance. Hidden from
+               assistive tech on purpose — the number it draws is right above it,
+               and announcing both says the same thing twice. -->
+          <div class="meter" aria-hidden="true">
+            <span id="credit-fill" class="meter-fill"></span>
+          </div>
+        </div>
+        <p id="hosted-msg" class="notice" role="alert" hidden></p>
+      </div>
+
+      <!-- Directly under the balance, because it is about the balance: the
+           card above says what you have and this one says how to get more, and
+           the two read as one thought. The divider between them stands down in
+           CSS for exactly that reason. Below History it was about nothing in
+           particular, and far enough down a scrolling list to go unseen once a
+           second calendar is connected.
+
+           Not above the credits card, though — the balance is what Settings
+           gets opened for, and an invitation that outranks it every single
+           time stops being an invitation.
+
+           The only coloured thing in Settings: everything else here is a
+           setting you came to change, and this has to read as an offer rather
+           than as one more row you skim past. The gift is the whole icon — no
+           stroke glyph says "there is something in this for you" as fast, and
+           it is the one place in the popup where an emoji beats an icon.
+
+           Hidden until there's an account to attribute a referral to: a share
+           link belongs to somebody, so renderModeGroups reveals it on exactly
+           the same condition as the balance above. -->
+      <div id="share-group" class="settings-group" hidden>
+        <button id="share-open" class="pref pref-link share-row" type="button">
+          <span class="share-lead">
+            <span class="share-gift" aria-hidden="true">🎁</span>
+            <span class="share-text">
+              <!-- Both strings live here; paintShareRow swaps the title and
+                   drops the sub once the link has been copied. -->
+              <span id="share-title" class="share-title">Loving us? Share with a friend</span>
+              <span id="share-sub" class="share-sub">2 free credits, for both of you</span>
+            </span>
+          </span>
+          <svg class="share-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="byok-stats" class="settings-group">
+        <div class="pref">
+          <span>Spent today</span>
+          <span id="stat-today" class="pref-value">$0.00</span>
+        </div>
+        <div class="pref">
+          <span>All time</span>
+          <span id="stat-total" class="pref-value">$0.00</span>
+        </div>
+        <label class="pref" for="cap">
+          <span>Max cost per upload</span>
+          <span class="pref-control">$<input id="cap" class="num" type="number" min="0.05" max="100" step="0.05" /></span>
+        </label>
+      </div>
+
+      <div class="settings-group">
+        <div class="pref">
+          <span id="pref-size-label">Text size</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="pref-size-label" data-pref="textSize">
+            <button type="button" role="radio" aria-checked="true" data-value="small" aria-label="Small" title="Small"><span class="aa aa-small" aria-hidden="true">AA</span></button>
+            <button type="button" role="radio" aria-checked="false" data-value="large" aria-label="Large" title="Large"><span class="aa aa-large" aria-hidden="true">AA</span></button>
+          </div>
+        </div>
+        <div class="pref">
+          <span id="pref-theme-label">Appearance</span>
+          <!-- Sun and moon rather than the words, matching how the text-size
+               control above already draws its options instead of naming them.
+               The label stays on aria-label/title so the meaning survives for
+               anyone who can't read the glyph. -->
+          <div class="segmented" role="radiogroup" aria-labelledby="pref-theme-label" data-pref="theme">
+            <button type="button" role="radio" aria-checked="true" data-value="light" aria-label="Light" title="Light">
+              <svg class="seg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2.5v2M12 19.5v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2.5 12h2M19.5 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+              </svg>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-value="dark" aria-label="Dark" title="Dark">
+              <svg class="seg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.5 13.4A8.5 8.5 0 1 1 10.6 3.5a6.6 6.6 0 0 0 9.9 9.9z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connected Calendars: a headed run of its own. Before any account
+           exists the full sign-in button below (see google-signin and
+           renderGoogle) is the whole way in — the first account needs the
+           bigger, plainer button. After that "Add calendar" in the head row
+           connects another, and each account row opens its own screen.
+           Connect opens Google's consent window, which takes focus and
+           destroys the popup, so the flow itself runs in the service worker
+           and the result is waiting here on the next visit. -->
+      <div class="settings-group">
+        <div class="pref">
+          <span class="pref-head">Connected Calendars</span>
+          <!-- Adding an account sits where the head row's value would, so the
+               section's one control is at its top rather than trailing the
+               list it adds to. The list it opens is the next element, not a
+               child: it belongs to the whole section's width, and Settings
+               scrolls, so a panel floating out of this row would be clipped. -->
+          <!-- "Add" carries the meaning under a heading that already says what
+               of; aria-label keeps the full phrase for anyone hearing the
+               button on its own, out of the row. -->
+          <button id="add-calendar" class="btn btn-ghost add-cal-btn" type="button" hidden
+                  aria-label="Add calendar"
+                  aria-haspopup="true" aria-expanded="false" aria-controls="add-calendar-menu">
+            <span>Add</span>
+            <!-- The label says what the button does; the caret says it opens a
+                 list to do it from, and flips while that list is open. -->
+            <svg class="add-cal-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <div id="add-calendar-menu" class="add-cal-menu" role="menu" aria-label="Calendar providers" hidden>
+          <button id="add-google" class="add-cal-item" type="button" role="menuitem">
+            <svg class="add-cal-mark" width="15" height="15" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+            </svg>
+            <span>Add Google Calendar</span>
+          </button>
+          <!-- Disabled on purpose: the Outlook provider isn't built yet, and
+               this row is here to say so rather than to be pressed. -->
+          <button id="add-outlook" class="add-cal-item" type="button" role="menuitem" disabled>
+            <svg class="add-cal-mark" width="15" height="15" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#F25022" d="M2 2h20v20H2z" />
+              <path fill="#7FBA00" d="M26 2h20v20H26z" />
+              <path fill="#00A4EF" d="M2 26h20v20H2z" />
+              <path fill="#FFB900" d="M26 26h20v20H26z" />
+            </svg>
+            <span>Add Outlook Calendar</span>
+            <span class="add-cal-soon">Coming soon</span>
+          </button>
+        </div>
+        <div id="google-accounts"></div>
+        <!-- No account yet: the row's whole job is getting one, so the same
+             Google button the dedicated sign-in screen uses stands in for the
+             account list — not a second, smaller way in alongside the menu. -->
+        <button id="google-signin" class="btn btn-google" type="button" hidden>
+          <svg class="g-mark" width="17" height="17" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+          </svg>
+          <span>Connect Google Calendar</span>
+        </button>
+        <p id="google-error" class="notice" role="alert" hidden></p>
+      </div>
+
+      <div id="byok-key-group" class="settings-group">
+        <!-- Key set: one row, masked key as plain text, the two actions as
+             icons — pencil to change it, trash to remove it. -->
+        <div id="key-set" class="pref" hidden>
+          <span>API key</span>
+          <span class="pref-control key-status">
+            <span id="key-mask" class="mono-plain"></span>
+            <button id="key-change" class="icon-btn" type="button" title="Change API key" aria-label="Change API key">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+              </svg>
+            </button>
+            <button id="key-remove" class="icon-btn danger" type="button" title="Remove API key" aria-label="Remove API key">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" />
+              </svg>
+            </button>
+          </span>
+        </div>
+
+        <!-- Key entry: the only time the "where from" line earns its place. -->
+        <div id="key-entry" class="row">
+          <input id="apiKey" type="password" placeholder="Anthropic API key (sk-ant-…)" autocomplete="off" spellcheck="false" aria-label="Anthropic API key" />
+          <button id="key-save" class="btn btn-primary" type="button" style="flex: 0 0 auto">Save</button>
+        </div>
+        <p id="key-msg" class="notice" hidden></p>
+        <p id="key-hint" class="muted small">
+          From <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com</a>.
+          Stored on this device only.
+        </p>
+      </div>
+
+      <div class="settings-group">
+        <!-- The whole row is the way into History; the count is the teaser. -->
+        <button id="history-open" class="pref pref-link" type="button">
+          <span>History</span>
+          <span class="pref-control">
+            <span id="history-summary" class="muted">Nothing yet</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- History. Reached from Settings; the header reads "History" and its
+         back arrow returns to Settings. Every batch of events this extension
+         added, newest first, each event removable on its own. Template-mode
+         batches (opened as a prefilled tab) are listed for the record but
+         can't be undone here — nothing was created server-side. -->
+    <section id="screen-history" class="screen settings" hidden>
+      <p id="history-msg" class="notice" hidden></p>
+      <p id="history-empty" class="muted small" hidden>Nothing has been added yet. Events you add show up here.</p>
+      <div id="history-list"></div>
+      <!-- Chrome caps a popup at 600px tall, so a long history is paged in
+           chunks rather than one scroll-hunt. Newest first; older on demand. -->
+      <button id="history-more" class="btn btn-ghost" type="button" hidden>Show older</button>
+    </section>
+
+    <!-- Editing one event that's already on the calendar. Reached by clicking
+         an event's title, in History or on the Done screen. The card is the
+         review card, filled from Google rather than from the History record —
+         the record never stored the location or the notes, and the event may
+         have been changed in Google Calendar since we wrote it. -->
+    <section id="screen-edit" class="screen" hidden>
+      <p id="edit-msg" class="notice" hidden></p>
+      <div id="edit-card"></div>
+      <!-- The way out to Google sits opposite the update, because clicking the
+           title no longer goes there. It's the escape hatch for everything this
+           card deliberately doesn't do — guests, notifications, moving an event
+           to another calendar — so it's a control in its own right rather than
+           a line of text, and it carries the mark that says it leaves.
+           Still an anchor: a button couldn't be opened in a new tab.
+           Update is disabled until something actually changes; a save that
+           writes nothing is a small lie. -->
+      <!-- The card's trash lives inside the card, where the review cards keep
+           theirs — see buildCard's standalone branch. It asks first, in the
+           overlay at the bottom of this file. -->
+      <div class="row">
+        <a id="edit-open" class="btn btn-ghost edit-open" target="_blank" rel="noreferrer"
+           title="Open this event in Google Calendar">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <path d="M15 3h6v6M10 14L21 3" />
+          </svg>
+          <span>Google Calendar</span>
+        </a>
+        <button id="edit-save" class="btn btn-primary" type="button" disabled>Update event</button>
+      </div>
+    </section>
+
+    <!-- Account. The other sub-screen of Settings, reached the same way. Three
+         things live here and nothing else: what the account has bought, the way
+         out of it, and the way to end it. Everything else about hosted mode —
+         the balance, the buy button — stays on the Settings screen, where it's
+         what people actually come to check. -->
+    <!-- The account, as one flat list of rows — the same rule the Settings
+         screen states for itself. Who it is at the top, then a run of rows
+         that all read the same way (label left, value or control right), then
+         the one hairline on the screen and the two ways to leave. Anything
+         that wanted a heading and a list of its own is a row here and a
+         sub-screen behind it, so the shape of this screen never depends on
+         how much of it there is. -->
+    <section id="screen-account" class="screen settings" hidden>
+      <!-- The same initial as the Settings row, larger: this is the screen
+           that screen is about, so it opens by saying whose it is. The version
+           rides the far end of the address line — the one line at the top of
+           the screen that is already about "which one of these am I looking
+           at", and the answer a bug report needs alongside the address. -->
+      <div class="account-head">
+        <span id="account-avatar-lg" class="avatar avatar-lg" aria-hidden="true"></span>
+        <span class="account-id">
+          <span class="account-id-top">
+            <span id="account-who" class="account-email"></span>
+            <span id="version-note" class="version-note" hidden></span>
+          </span>
+          <!-- Only shown when it says something you couldn't have guessed —
+               see openAccount. On the account that has everything on it, the
+               sentence is true by default and costs two lines to say so. -->
+          <span id="account-where" class="muted small" hidden></span>
+        </span>
+      </div>
+
+      <div class="settings-group">
+        <!-- What the purchases came to, and the way to the list itself. A
+             heading with the rows under it made the screen's tallest block out
+             of its least-consulted fact, and grew without limit — this is the
+             Settings → History row, doing the same job. -->
+        <button id="purchases-open" class="pref pref-link" type="button">
+          <span>Purchases</span>
+          <span class="pref-control">
+            <span id="purchases-summary" class="muted">Nothing yet</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+        </button>
+
+        <!-- The whole row is the way back into the tour, the way the row above
+             is the way into the purchases. -->
+        <button id="tour-replay" class="pref pref-link" type="button">
+          <span>How this app works</span>
+          <span class="pref-control">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
+        </button>
+
+        <!-- Feedback. The thumbs are the same segmented control the preferences
+             use, because one tap is the whole of what most people will say; the
+             box appears only once there's a verdict to attach words to, so the
+             run above stays a run of rows until someone engages with it. -->
+        <div class="pref">
+          <span id="feedback-label">How's it going?</span>
+          <div id="feedback-rating" class="segmented" role="radiogroup" aria-labelledby="feedback-label">
+            <button type="button" role="radio" aria-checked="false" data-rating="up" aria-label="Going well" title="Going well">
+              <svg class="seg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+              </svg>
+            </button>
+            <button type="button" role="radio" aria-checked="false" data-rating="down" aria-label="Not going well" title="Not going well">
+              <svg class="seg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="feedback-entry" hidden>
+          <!-- The server caps a submission at 2000 characters and the rating
+               and version ride in the same field, so leave that line room. -->
+          <textarea id="feedback-text" rows="3" maxlength="1900" aria-label="Feedback"></textarea>
+          <div class="row">
+            <!-- Said plainly because it's true and because it sets what to
+                 expect: there is no reply coming, so say what you need to say. -->
+            <span class="muted small">Sent anonymously — nothing identifies you.</span>
+            <button id="feedback-send" class="btn btn-primary" type="button">Send</button>
+          </div>
+        </div>
+
+        <p id="feedback-msg" class="notice" role="status" hidden></p>
+      </div>
+
+      <!-- Last, and the only hairline on the screen, because leaving is the one
+           thing here you can't take back. Sign out is the button; Delete is
+           text, not a matching outlined box — given equal weight the two read
+           as equally likely choices, and only one of them is. -->
+      <div class="settings-group">
+        <!-- Sign out and Delete belong to the signed-in account; a second
+             calendar account can only be disconnected, so it gets that button
+             instead and neither of the other two. It stays a button: it is the
+             only thing on that screen, and there is nothing to demote it
+             against. -->
+        <div id="account-actions" class="row">
+          <button id="account-signout" class="btn btn-ghost" type="button">Sign out</button>
+          <button id="account-delete" class="linkish danger" type="button">Delete account</button>
+          <button id="account-disconnect" class="btn btn-danger" type="button" hidden>Disconnect</button>
+        </div>
+
+        <!-- Delete asks once, in place. A second click on a button that says
+             what it costs is a clearer confirmation than a dialog, and it keeps
+             the screen to the one column it already is. -->
+        <div id="account-confirm" hidden>
+          <p class="small">
+            This deletes your account and any credits left on it. It can't be undone.
+          </p>
+          <div class="row">
+            <button id="account-delete-cancel" class="btn btn-ghost" type="button">Keep it</button>
+            <button id="account-delete-yes" class="btn btn-danger" type="button">Delete</button>
+          </div>
+        </div>
+
+        <p id="account-msg" class="notice" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <!-- Purchases. Reached from the Account row; the back arrow returns there,
+         not to Settings. Nothing but the list — what it cost and when is the
+         whole record, and the row that led here already said the total. -->
+    <section id="screen-purchases" class="screen settings" hidden>
+      <p id="purchases-note" class="muted small" hidden></p>
+      <div id="purchases-list"></div>
+    </section>
+
+
+    <!-- First-run tour, shown only while consentedAt is empty. Re-consents
+         after a CONSENT_VERSION bump skip straight to the disclosure below —
+         see boot(). Forward-only: two Nexts and you're at the disclosure. -->
+    <section id="screen-welcome" class="screen onboarding" hidden>
+      <div id="confetti" class="confetti" aria-hidden="true"></div>
+      <h2 class="head">Welcome</h2>
+      <p class="muted">Making calendar events has never been easier.</p>
+      <div class="row">
+        <button id="welcome-next" class="btn btn-primary reveal-late" type="button">Next</button>
+      </div>
+    </section>
+
+    <!-- The two ways, one per step so neither has to compete for attention.
+         Both vignettes drop or paste into a miniature of this popup — header
+         band, brand mark, and (step 1) the real drop overlay's dashed zone —
+         so the destination reads as the extension itself, not the calendar. -->
+    <section id="screen-how" class="screen onboarding" hidden>
+      <div class="how-demo">
+        <figure class="how-vignette">
+          <svg viewBox="0 0 160 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <g class="how-popup">
+              <rect class="how-frame" x="92" y="6" width="60" height="60" rx="6" stroke-width="1.5" />
+              <rect class="how-band" x="93.5" y="7.5" width="57" height="11" rx="4.5" />
+              <rect class="how-brand" x="98" y="10" width="6" height="6" rx="1.5" />
+              <line class="how-band-line" x1="109" y1="13" x2="132" y2="13" stroke-width="2" stroke-linecap="round" />
+              <rect class="how-zone" x="98" y="24" width="48" height="36" rx="4" stroke-width="1.5" stroke-dasharray="4 3" />
+            </g>
+            <g class="how-file">
+              <rect class="how-doc" x="14" y="23" width="26" height="34" rx="3" stroke-width="2" />
+              <line class="how-doc-line" x1="20" y1="34" x2="34" y2="34" stroke-width="2" stroke-linecap="round" />
+              <line class="how-doc-line" x1="20" y1="41" x2="34" y2="41" stroke-width="2" stroke-linecap="round" />
+              <line class="how-doc-line" x1="20" y1="48" x2="29" y2="48" stroke-width="2" stroke-linecap="round" />
+            </g>
+          </svg>
+          <figcaption class="muted small">Drop in a PDF, image, or screenshot</figcaption>
+        </figure>
+      </div>
+      <div class="row">
+        <button id="how-next" class="btn btn-primary reveal-late" type="button">Next</button>
+      </div>
+    </section>
+
+    <section id="screen-how2" class="screen onboarding" hidden>
+      <div class="how-demo">
+        <figure class="how-vignette">
+          <svg viewBox="0 0 160 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <g class="how-popup">
+              <rect class="how-frame" x="92" y="6" width="60" height="60" rx="6" stroke-width="1.5" />
+              <rect class="how-band" x="93.5" y="7.5" width="57" height="11" rx="4.5" />
+              <rect class="how-brand" x="98" y="10" width="6" height="6" rx="1.5" />
+              <line class="how-band-line" x1="109" y1="13" x2="132" y2="13" stroke-width="2" stroke-linecap="round" />
+              <rect class="how-field" x="98" y="24" width="48" height="36" rx="4" stroke-width="1.5" />
+              <line class="how-typed" x1="103" y1="34" x2="140" y2="34" stroke-width="2.5" stroke-linecap="round" />
+              <line class="how-typed how-typed-2" x1="103" y1="42" x2="130" y2="42" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <!-- The copied text, crossing from the keys into the box. No drawn
+                 track under it any more — the motion is the path. -->
+            <g class="how-flow">
+              <line class="how-doc-line" x1="69" y1="40" x2="79" y2="40" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <!-- The paste shortcut, pressed. popup.js swaps Ctrl for ⌘ on a Mac. -->
+            <g class="how-keys">
+              <rect class="how-key" x="6" y="30" width="27" height="19" rx="4" stroke-width="2" />
+              <text id="how-mod" class="how-key-label" x="19.5" y="43" text-anchor="middle">Ctrl</text>
+              <text class="how-key-plus" x="38.5" y="43" text-anchor="middle">+</text>
+              <rect class="how-key" x="44" y="30" width="19" height="19" rx="4" stroke-width="2" />
+              <text class="how-key-label" x="53.5" y="43" text-anchor="middle">V</text>
+            </g>
+          </svg>
+          <figcaption class="muted small">Paste or type the plans</figcaption>
+        </figure>
+      </div>
+      <div class="row">
+        <button id="how2-next" class="btn btn-primary reveal-late" type="button">Next</button>
+      </div>
+    </section>
+
+    <!-- The payoff: whichever way it came in, the events leave the popup and
+         land on the calendar. Mirror of the first two steps — the miniature
+         popup is the source now, the calendar the destination. -->
+    <section id="screen-how3" class="screen onboarding" hidden>
+      <div class="how-demo">
+        <figure class="how-vignette">
+          <svg viewBox="0 0 160 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+            <g class="how-popup">
+              <rect class="how-frame" x="8" y="6" width="60" height="60" rx="6" stroke-width="1.5" />
+              <rect class="how-band" x="9.5" y="7.5" width="57" height="11" rx="4.5" />
+              <rect class="how-brand" x="14" y="10" width="6" height="6" rx="1.5" />
+              <line class="how-band-line" x1="25" y1="13" x2="48" y2="13" stroke-width="2" stroke-linecap="round" />
+              <rect class="how-field" x="14" y="24" width="48" height="36" rx="4" stroke-width="1.5" />
+              <line class="how-note" x1="19" y1="34" x2="56" y2="34" stroke-width="2.5" stroke-linecap="round" />
+              <line class="how-note" x1="19" y1="42" x2="46" y2="42" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <!-- The finished event, crossing from the popup to the calendar.
+                 No drawn track under it any more — the motion is the path. -->
+            <g class="how-flow">
+              <line class="how-doc-line" x1="73" y1="36" x2="83" y2="36" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <rect class="how-cal" x="96" y="9" width="52" height="54" rx="6" stroke-width="1.5" />
+            <line class="how-cal-line" x1="96" y1="22" x2="148" y2="22" stroke-width="1.5" />
+            <line class="how-cal-line" x1="108" y1="4" x2="108" y2="13" stroke-width="2" stroke-linecap="round" />
+            <line class="how-cal-line" x1="136" y1="4" x2="136" y2="13" stroke-width="2" stroke-linecap="round" />
+            <rect class="how-bar" x="102" y="29" width="34" height="8" rx="2" />
+            <rect class="how-bar how-bar-alt how-bar-2" x="102" y="43" width="26" height="8" rx="2" />
+          </svg>
+          <figcaption class="muted small">Review and add to Google Calendar.</figcaption>
+        </figure>
+      </div>
+      <div class="row">
+        <button id="how3-next" class="btn btn-primary reveal-late" type="button">Next</button>
+      </div>
+    </section>
+
+    <!-- 0. First run: data-use disclosure. Chrome Web Store policy requires this
+         in-product, with an explicit agree action — a privacy policy link alone
+         does not satisfy it. Shown before any input is accepted. Pared to what
+         the policy actually needs: what leaves the machine, who receives it,
+         what is retained, the full policy, and the agree action. The
+         reassurances that used to sit here (no analytics, nothing sent until
+         you press the button, the API-key path) are all still in privacy.html,
+         which is one click away. -->
+    <section id="screen-consent" class="screen" hidden>
+      <p class="muted">
+        What you paste or attach goes to <strong>Anthropic's Claude</strong>, which
+        finds the event details — and nowhere else. It passes through our server
+        (quickaddcal.com), which remembers your email and credit balance, not what
+        you sent.
+      </p>
+      <div class="row">
+        <a class="linkish" href="privacy.html" target="_blank" rel="noreferrer">Privacy policy</a>
+        <button id="consent-ok" class="btn btn-primary" type="button">Agree and continue</button>
+      </div>
+    </section>
+
+    <!-- The sign-in prompt. No longer an onboarding step: it appears when the
+         user presses Next in hosted mode without a session (or taps the
+         sign-in button on the review screen), so it's a request in context —
+         there's a draft or a batch of events waiting on the other side of it.
+         Reached mid-task, it needs a way back (the arrow) and access to
+         Settings (the header gear) for the API-key path. -->
+    <section id="screen-mode" class="screen" hidden>
+      <span class="head-title">
+        <button id="mode-back" class="icon-btn" type="button" title="Back" aria-label="Back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        </button>
+      </span>
+      <!-- This screen is only ever reached mid-task — there's a draft or a
+           batch of events on the other side of it — so it's framed as the
+           last step of that task, not as an account gate. -->
+      <div class="mode-hero">
+        <h2 class="head mode-headline">Almost there</h2>
+        <p class="mode-sub">Sign in to add your events to Google Calendar.</p>
+        <!-- Google's own button — mark, then label — rather than the app's
+             accent: at this step the point is that it's a familiar one-click
+             sign-in, and the standard mark says that faster than any wording.
+             The four-colour G is Google's asset, drawn inline because the
+             extension CSP won't fetch it and a local copy would be one more
+             file to keep in step with their branding. -->
+        <button id="mode-hosted" class="btn btn-google" type="button">
+          <svg class="g-mark" width="17" height="17" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+          </svg>
+          <span>Connect Google Calendar</span>
+        </button>
+        <p id="mode-msg" class="notice" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <!-- Out of credits. Its own screen rather than the error screen: nothing
+         went wrong, there's just a decision to make. -->
+    <!-- Bigger inputs cost more than one credit, so the price is quoted before
+         it's charged rather than discovered afterwards. Trimming the PDF is
+         offered alongside paying, since it's usually the front pages that
+         carry the dates. -->
+    <section id="screen-quote" class="screen" hidden>
+      <h2 class="head">This one costs more</h2>
+      <p id="quote-detail" class="muted"></p>
+      <div class="row">
+        <button id="quote-cancel" class="btn btn-ghost" type="button">Back</button>
+        <button id="quote-go" class="btn btn-primary" type="button">Use them</button>
+      </div>
+      <p id="quote-hint" class="muted small">
+        Smaller inputs cost less — a pasted email or a screenshot is 0.5 credits.
+      </p>
+    </section>
+
+    <section id="screen-credits" class="screen" hidden>
+      <p id="credits-detail" class="muted"></p>
+      <!-- Two packs side by side, pricing-page style: the price is the
+           headline, and the 100 pack — cheaper per credit — carries the
+           colour. Checkout opens in a tab, which closes the popup — so
+           nothing here needs a loading state beyond the moment before the
+           tab appears. -->
+      <div class="packs">
+        <button class="pack" type="button" data-pack="15">
+          <span class="pack-badge">Starter</span>
+          <span class="pack-price">$0.99</span>
+          <span class="pack-size">15 credits</span>
+          <span class="pack-note">~30 extractions</span>
+          <span class="pack-cta">Buy</span>
+        </button>
+        <button class="pack pack-featured" type="button" data-pack="100">
+          <span class="pack-badge">Best value</span>
+          <span class="pack-price">$5</span>
+          <span class="pack-size">100 credits</span>
+          <span class="pack-note">~200 extractions</span>
+          <span class="pack-cta">Buy</span>
+        </button>
+      </div>
+      <!-- Who takes the card. The wordmark is Stripe's own (their embed SVG),
+           in Stripe blurple — it's a trust mark, so it stays their colour
+           rather than taking ours. -->
+      <p class="stripe-note">
+        <span>Processed with</span>
+        <svg class="stripe-mark" viewBox="0 0 60 25" width="36" height="15" role="img" aria-label="Stripe">
+          <path d="M59.64 14.28h-8.06c.19 1.93 1.6 2.55 3.2 2.55 1.64 0 2.96-.37 4.05-.95v3.32a8.33 8.33 0 0 1-4.56 1.1c-4.01 0-6.83-2.5-6.83-7.48 0-4.19 2.39-7.52 6.3-7.52 3.92 0 5.96 3.28 5.96 7.5 0 .4-.04 1.26-.06 1.48zm-5.92-5.62c-1.03 0-2.17.73-2.17 2.58h4.25c0-1.85-1.07-2.58-2.08-2.58zM40.95 20.3c-1.44 0-2.32-.6-2.9-1.04l-.02 4.63-4.12.87V5.57h3.76l.08 1.02a4.7 4.7 0 0 1 3.23-1.29c2.9 0 5.62 2.6 5.62 7.4 0 5.23-2.7 7.6-5.65 7.6zM40 8.95c-.95 0-1.54.34-1.97.81l.02 6.12c.4.44.98.78 1.95.78 1.52 0 2.54-1.65 2.54-3.87 0-2.15-1.04-3.84-2.54-3.84zM28.24 5.57h4.13v14.44h-4.13V5.57zm0-4.7L32.37 0v3.36l-4.13.88V.88zm-4.32 9.35v9.79H19.8V5.57h3.7l.12 1.22c1-1.77 3.07-1.41 3.62-1.22v3.79c-.52-.17-2.29-.43-3.32.86zm-8.55 4.72c0 2.43 2.6 1.68 3.12 1.46v3.36c-.55.3-1.54.54-2.89.54a4.15 4.15 0 0 1-4.27-4.24l.01-13.17 4.02-.86v3.54h3.14V9.1h-3.13v5.85zm-4.91.7c0 2.97-2.31 4.66-5.73 4.66a11.2 11.2 0 0 1-4.46-.93v-3.93c1.38.75 3.1 1.31 4.46 1.31.92 0 1.53-.24 1.53-.99C6.26 13.77 0 14.51 0 9.95 0 7.04 2.28 5.3 5.62 5.3c1.36 0 2.72.2 4.09.75v3.88a9.23 9.23 0 0 0-4.1-1.06c-.86 0-1.44.25-1.44.9 0 1.85 6.29.97 6.29 5.88z" />
+        </svg>
+      </p>
+      <p id="credits-msg" class="notice" role="alert" hidden></p>
+
+      <!-- The other way to get credits, kept quiet: a friend's code is worth 2,
+           and a shop screen that opened with a coupon field would be arguing
+           against its own packs. Hidden entirely once this account has redeemed
+           one — a box that is going to refuse whatever you type is worse than
+           no box — and revealed by openCredits when the backend says it can
+           still be used. -->
+      <div id="redeem" class="redeem" hidden>
+        <button id="redeem-open" class="redeem-link" type="button"
+                aria-expanded="false" aria-controls="redeem-form">
+          Have a referral code?
+        </button>
+        <div id="redeem-form" class="redeem-form" hidden>
+          <div class="row">
+            <input id="redeem-code" type="text" placeholder="ABCD2345"
+                   autocomplete="off" spellcheck="false" autocapitalize="characters"
+                   maxlength="12" aria-label="Referral code" aria-describedby="redeem-note" />
+            <button id="redeem-apply" class="btn btn-primary" type="button" style="flex: 0 0 auto">Apply</button>
+          </div>
+          <!-- What entering a code stores, said at the only moment it becomes
+               true. Nobody who never opens this box has anything kept, which
+               is why this lives here rather than in a notice everyone has to
+               agree to again. -->
+          <p id="redeem-note" class="muted small">We'll note that this account used a code — not whose.</p>
+        </div>
+        <p id="redeem-msg" class="notice" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <!-- Share. Reached from the coloured row at the foot of Settings. One
+         link, one button, and what it has earned so far.
+         Attribution is the code at the end of that link, typed in by the
+         friend after they install: the Chrome Web Store strips URL parameters,
+         so nothing can ride through an install on its own. That is why the
+         link is the only thing on this screen worth copying — the landing page
+         it opens does the explaining, shows the code, and walks them to the
+         box that takes it. -->
+    <section id="screen-share" class="screen" hidden>
+      <p class="muted">
+        Send a friend your link. When they install it and enter your code,
+        <strong>you both get 2 credits</strong>.
+      </p>
+
+      <!-- The link is the code: it ends in the eight characters the friend
+           types, so there is nothing else here to show and no second thing to
+           copy by mistake. -->
+      <div class="share-link-box">
+        <span id="share-link" class="share-link">quickaddcal.com/r/········</span>
+      </div>
+      <button id="share-copy" class="btn btn-primary share-copy" type="button">Copy link</button>
+
+      <!-- Only once there is something to report. A standing "0 friends
+           joined" is a scoreboard of not having done it yet. -->
+      <p id="share-earned" class="share-earned" hidden></p>
+
+      <!-- What sharing stores, said where somebody decides to share. Only an
+           account that opens this screen gets a code at all, so this is the
+           moment the disclosure is true — see the privacy notice's referral
+           paragraph for the same thing at length. -->
+      <p class="muted small share-note">We keep your code and a count of friends who used it — not who they are.</p>
+
+      <p id="share-msg" class="notice" role="alert" hidden></p>
+    </section>
+
+    <!-- 0b. Consented but no key yet. The key is asked for here rather than by
+         punting to Settings: a first-timer sent to Settings lands on usage
+         totals, history and preferences with no clue where a key comes from.
+         Three steps and a field is the whole job. -->
+    <section id="screen-setup" class="screen" hidden>
+      <h2 class="head">Add your Anthropic API key</h2>
+      <p class="muted">
+        This runs on your own key, so there's no account here and no subscription —
+        you pay Anthropic directly, a cent or two per event.
+      </p>
+
+      <ol class="steps muted">
+        <li>
+          Open
+          <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com</a>
+          and sign in.
+        </li>
+        <li>Press <strong>Create Key</strong>, name it anything, and copy it.</li>
+        <li>Paste it below.</li>
+      </ol>
+
+      <div class="row">
+        <input
+          id="setup-key"
+          type="password"
+          placeholder="sk-ant-…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Anthropic API key"
+        />
+        <button id="setup-save" class="btn btn-primary" type="button" style="flex: 0 0 auto">Save</button>
+      </div>
+
+      <!-- role=alert so a rejected key is spoken, not just shown. -->
+      <p id="setup-msg" class="notice" role="alert" hidden></p>
+      <p class="muted small">
+        Stored on this device only, and sent only to Anthropic.
+        Rather not make a key?
+        <button id="setup-hosted" class="linkish" type="button">Use the included credits</button>
+      </p>
+    </section>
+
+    <!-- 1. Input -->
+    <section id="screen-input" class="screen" hidden>
+      <textarea
+        id="text"
+        rows="3"
+        placeholder="Drag any file, image, or PDF onto this box"
+        aria-label="Event text"
+      ></textarea>
+
+      <div id="chips" class="chips" hidden></div>
+
+      <div class="row">
+        <button id="attach" class="btn btn-ghost" type="button">Attach file</button>
+        <!-- Named for what the user is here to get, not for the mechanics of
+             the step: on a first open this label is the one hint at what the
+             app is for, and "create" states the outcome where "find" only
+             described the extraction that happens on the way to it. Nothing is
+             written to a calendar until the review screen's own button, so the
+             label is an intent, not a promise about this click. -->
+        <button id="send" class="btn btn-primary" type="button" title="Create events (⌘/Ctrl + Enter)">Create events</button>
+      </div>
+      <input id="file" type="file" accept="application/pdf,image/*" multiple hidden />
+
+      <!-- role=alert so a rejected file or an empty send is spoken. Without it
+           the message appears silently and a screen reader user just sees
+           nothing happen. -->
+      <p id="input-error" class="notice" role="alert" hidden></p>
+    </section>
+
+    <!-- Over-budget interstitial -->
+    <section id="screen-budget" class="screen" hidden>
+      <h2 class="head" id="budget-head">Too expensive to send</h2>
+      <p id="budget-detail" class="muted"></p>
+
+      <div id="budget-range" class="range-box" hidden>
+        <label>Use pages
+          <input id="page-from" class="num" type="number" min="1" step="1" value="1" />
+          –
+          <input id="page-to" class="num" type="number" min="1" step="1" />
+        </label>
+        <p id="range-hint" class="muted small"></p>
+      </div>
+
+      <div class="row">
+        <button id="budget-cancel" class="btn btn-ghost" type="button">Back</button>
+        <button id="budget-trim" class="btn btn-primary" type="button" hidden>Send that range</button>
+        <button id="budget-anyway" class="btn btn-danger" type="button">Send anyway</button>
+      </div>
+    </section>
+
+    <!-- 2. Review -->
+    <section id="screen-review" class="screen" hidden>
+      <!-- "Found N events" and its back arrow live in the header title bar, the
+           way Settings and its sub-screens do — see TITLED_SCREENS in popup.js.
+           The cards carry the per-event share of what the run cost, and they
+           are the only place it appears: an empty result has no cards and is
+           deliberately left with no figure beside it. -->
+      <div id="cards"></div>
+      <!-- Destination and action, side by side. The picker on the left names
+           where the events are going — colour swatch plus calendar name, the
+           same pair Settings shows for a calendar — and the button on the
+           right only ever says "Add to Calendar". Folding the name into the
+           button label made the button restate the picker and change width
+           with the choice; two jobs, two controls reads plainer. The select is
+           laid transparently over the whole picker, so a click anywhere on it
+           opens the native menu. -->
+      <div class="row">
+        <span id="target-picker" class="target-picker" hidden>
+          <span id="target-swatch" class="cal-swatch" aria-hidden="true" hidden></span>
+          <span id="target-name" class="target-name"></span>
+          <span id="target-caret" class="target-caret" aria-hidden="true">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </span>
+          <select id="target-select" class="target-select" aria-label="Calendar to add to"></select>
+        </span>
+        <button id="confirm" class="btn btn-primary" type="button">
+          <!-- Shown only in the signed-out state, where this button is a
+               Google sign-in and has to carry Google's own mark. -->
+          <svg id="confirm-gmark" class="g-mark" width="16" height="16" viewBox="0 0 48 48" aria-hidden="true" hidden>
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+          </svg>
+          <span id="confirm-label">Add to Calendar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Result -->
+    <section id="screen-done" class="screen" hidden>
+      <!-- Chrome has no API for pinning an extension, so this is the only
+           honest version of it: ask, on every landing here, until they have.
+           Above the list so the ask is seen next to the toolbar it points at,
+           before the eye settles on the titles. -->
+      <div id="pin-tip" class="pin-tip" hidden>
+        <svg class="pin-tip-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+        </svg>
+        <!-- Named, not drawn: "the puzzle piece" is what the control is called
+             and what people already look for, and a jigsaw rendered at 14px
+             inside a sentence is a smudge, not a landmark. -->
+        <p>
+          <strong>Pin Quick Add.</strong> Click the puzzle piece above, then the
+          pin icon for quick access.
+        </p>
+      </div>
+
+      <p id="done-msg" class="notice" hidden></p>
+      <div id="done-list"></div>
+      <!-- One door forward. The way back into the cards is the header's back
+           arrow — this screen wears the title bar like review and edit do,
+           with the count as its title. -->
+      <div class="row">
+        <button id="again" class="btn btn-primary btn-slim" type="button">Add more events</button>
+      </div>
+    </section>
+
+    <!-- Busy / error overlays -->
+    <section id="screen-busy" class="screen center" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="busy-text" class="muted" role="status"></p>
+    </section>
+
+    <section id="screen-error" class="screen" hidden>
+      <h2 class="head">Something went wrong</h2>
+      <p id="error-text" class="error" role="alert"></p>
+      <div class="row">
+        <button id="error-back" class="btn btn-ghost" type="button">Back</button>
+        <button id="error-options" class="btn btn-primary" type="button" hidden>Open Settings</button>
+      </div>
+    </section>
+
+    <!-- The tour's progress, kept out of the five screens it serves and moved
+         into whichever one is up (see paintTourProgress), at the head of the
+         step directly under the title band. Moved rather than copied — five
+         copies drift the moment one is edited. -->
+    <div id="tour-bars" class="tour-bars" hidden>
+      <span id="tour-progress-text" class="sr-only"></span>
+      <span id="tour-bars-track" class="tour-bars-track" aria-hidden="true"></span>
+    </div>
+
+    <!-- No footer. Settings sits behind the header icon; the two screens that
+         genuinely need it (first-run setup, a rejected key) each carry their
+         own button that opens it. Everything lives in Settings now, including
+         Google Calendar; the Options page is a plain fallback. -->
+
+    <!-- Drop target for the whole surface. Only raised while a drag carrying
+         files is actually over the window. -->
+    <div id="dropzone" class="dropzone" hidden>
+      <div class="dropzone-inner">
+        <strong>Drop it here</strong>
+        <span class="muted small">PDFs and images</span>
+      </div>
+    </div>
+
+    <!-- Back from review throws the batch away: the events cost credits to
+         produce and any edits go with them, so the arrow asks first. A layer
+         over the popup rather than a row inside it — the question has to be
+         answered before anything else, and being fixed to the viewport means
+         it shows up whole however far down the list has been scrolled.
+         Outside the screens on purpose: show() closes it on any screen
+         change, so it can't be left hanging over something it isn't about. -->
+    <div id="review-confirm" class="overlay" role="dialog" aria-modal="true"
+         aria-labelledby="review-confirm-text" hidden>
+      <div class="overlay-card">
+        <p id="review-confirm-text">Go back and you'll lose these events and any edits you've made.</p>
+        <div class="row">
+          <button id="review-stay" class="btn btn-ghost" type="button">Keep editing</button>
+          <button id="review-discard" class="btn btn-danger" type="button">Discard</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- The delete question, same shape and placement rules as the review one:
+         a layer over the popup, closed by show() on any screen change. -->
+    <div id="edit-confirm" class="overlay" role="dialog" aria-modal="true"
+         aria-labelledby="edit-confirm-text" hidden>
+      <div class="overlay-card">
+        <p id="edit-confirm-text">Delete this event from your calendar?</p>
+        <div class="row">
+          <button id="edit-keep" class="btn btn-ghost" type="button">Keep event</button>
+          <button id="edit-delete-go" class="btn btn-danger" type="button">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
